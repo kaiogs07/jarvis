@@ -1,0 +1,51 @@
+# O que o aplicativo usa (.venv, Python 3.12), no Windows e no Linux:
+#
+#   .venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-paineis.txt ^
+#       -r requirements-capacidades.txt -r requirements-radar.txt -r pago/requirements-scanner.txt
+#
+# A versão grátis dispensa a última lista.
+# No Mac quem instala é o instalar-mac.sh, com as versões fixas de requirements-mac.txt.
+
+# Janela e voz
+PySide6==6.11.2
+google-genai>=2.32,<3
+sounddevice>=0.5
+numpy>=2,<3
+onnxruntime>=1.20       # a palavra de ativação
+
+# Acesso pelo celular e ligação entre computadores
+fastapi>=0.115
+uvicorn[standard]>=0.30
+websockets>=14
+python-multipart>=0.0.18
+cryptography>=44
+qrcode[pil]>=8
+
+# Tela, câmera, imagens e vídeo
+mss>=10
+Pillow>=11
+opencv-python>=4.10,<5
+yt-dlp
+youtube-transcript-api>=1.2,<2
+
+# Mouse, teclado, arquivos e sistema
+pynput>=1.8,<2          # no Linux; o Mac e o Windows usam o próprio sistema
+pyperclip>=1.9
+Send2Trash>=1.8
+psutil>=5.9
+
+# Internet
+playwright==1.64.0
+ddgs>=9,<10
+requests>=2.32
+certifi
+defusedxml>=0.7
+google-auth-oauthlib>=1.2
+PyYAML>=6
+
+# Só no Windows: volume, câmeras, atalhos, lixeira e placa de vídeo
+pywin32>=308; sys_platform == "win32"
+comtypes>=1.4; sys_platform == "win32"
+pycaw>=20240210; sys_platform == "win32"
+WMI>=1.5.1; sys_platform == "win32"
+nvidia-ml-py>=12; sys_platform != "darwin"

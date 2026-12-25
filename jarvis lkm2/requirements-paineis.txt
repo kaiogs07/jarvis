@@ -1,0 +1,4 @@
+# Painéis interativos: instalar no .venv deste aplicativo (Python 3.12).
+# O navegador embutido (QtWebEngine) vem no PySide6, em requirements.txt.
+beautifulsoup4>=4.12,<5
+psutil>=5.9

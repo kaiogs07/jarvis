@@ -1,0 +1,67 @@
+# Tudo o que o aplicativo cria e guarda sobre você: chaves, tokens, conversas, finanças,
+# rostos, trabalhos da Sexta (e o cofre dela). O app recria o que precisa na primeira abertura.
+dados/
+# Pacote do app do celular (gerado por app-celular/scripts/apk.mjs)
+*.apk
+
+# Ambiente e ruído do aplicativo
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Segredos e dados locais
+.env
+.env.*
+**/token*.json
+**/client_secret*.json
+*credentials*.json
+dados/ajustes.json
+dados/rostos/
+dados/hermes/
+dados/lkm2/
+dados/certs/
+dados/financas.db*
+dados/remoto/
+dados/aprendizados/
+
+# Saída de execução
+*.log
+logs/
+downloads/
+screenshots/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Painéis: cache de composições, métricas e capturas são locais
+dados/paineis/
+dados/acervo/
+interface-web/node_modules/
+dados/videos/
+dados/modos.json
+dados/lembretes.json
+.venv-videos/
+
+# Memória, caderno e estado local: conversas e notas pessoais
+.venv-memoria/
+dados/memoria/
+dados/obsidian/
+dados/perfil_noticias.json
+dados/monitor.json
+dados/jarvis.pid
+dados/sexta/
+*.log.1

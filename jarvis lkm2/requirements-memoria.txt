@@ -1,0 +1,4 @@
+# Ambiente separado do áudio/Qt. PyTorch CPU ou CUDA deve ser instalado antes.
+sentence-transformers==6.1.0
+transformers==5.19.0
+huggingface-hub==1.33.0

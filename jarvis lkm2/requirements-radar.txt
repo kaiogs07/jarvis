@@ -1,0 +1,4 @@
+# https://github.com/SSujitX/google-news-url-decoder
+googlenewsdecoder==0.2.1
+# 1.0 remove o parser usado por googlenewsdecoder 0.2.1.
+selectolax==0.4.13

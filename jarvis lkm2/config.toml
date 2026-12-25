@@ -1,0 +1,20 @@
+# OpenJarvis config for the combined assistant.
+# The voice HUD stays in the parent app; this file is what the OpenJarvis
+# engine reads when a request is handed over from the microphone.
+
+[engine]
+default = "cloud"
+
+[intelligence]
+default_model = "gemini-2.5-flash"
+preferred_engine = "cloud"
+provider = "google"
+temperature = 0.7
+max_tokens = 1024
+
+[agent]
+default_agent = "simple"
+context_from_memory = false
+
+[telemetry]
+enabled = false

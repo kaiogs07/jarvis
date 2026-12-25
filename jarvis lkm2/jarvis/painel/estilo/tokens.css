@@ -1,0 +1,87 @@
+/* Vidro orbital — tokens do Jarvis.
+   Fonte única da linguagem visual: HUD, estação, painéis, ajustes (8765) e acesso remoto.
+   O Python lê este arquivo por scripts/gerar-tema.mjs → jarvis/interface/tema.py. */
+
+:root {
+  color-scheme: dark;
+
+  /* superfícies */
+  --fundo-0: #05070a;
+  --fundo-1: #080b0f;
+  --fundo-2: #0d1117;
+  --fundo-3: #131922;
+  --vidro-1: rgba(255, 255, 255, 0.035);
+  --vidro-2: rgba(255, 255, 255, 0.06);
+  --vidro-3: rgba(255, 255, 255, 0.095);
+  --vidro-denso: rgba(16, 20, 27, 0.78);
+  --vidro-folha: rgba(18, 23, 31, 0.86);
+  --borda: rgba(255, 255, 255, 0.075);
+  --borda-forte: rgba(255, 255, 255, 0.14);
+  --divisor: rgba(255, 255, 255, 0.06);
+  --realce: rgba(255, 255, 255, 0.09);
+  --desfoque: 28px;
+  --saturar: 165%;
+
+  /* texto */
+  --texto: #f3f6f9;
+  --texto-2: #9aa5b3;
+  --texto-3: #5e6876;
+  --texto-inverso: #061018;
+
+  /* acento único (configurável pelo usuário: ui_color) */
+  --acento: #9fdcff;
+  --acento-suave: color-mix(in oklab, var(--acento) 16%, transparent);
+  --acento-linha: color-mix(in oklab, var(--acento) 42%, transparent);
+  --acento-forte: color-mix(in oklab, var(--acento) 80%, white);
+
+  /* estados — a cor só aparece para dizer o que o Jarvis está fazendo */
+  --escutando: #7fd6ff;
+  --falando: #ffb35c;
+  --pensando: #ffc27a;
+  --desligado: #ff5a5f;
+  --ok: #6be3a8;
+  --alerta: #ffcf6b;
+  --erro: #ff6b6b;
+  --estado: var(--escutando);
+
+  /* raios contínuos */
+  --r-janela: 22px;
+  --r-widget: 18px;
+  --r-controle: 11px;
+  --r-pequeno: 7px;
+  --r-pilula: 999px;
+
+  /* espaço (grade de 4) */
+  --e-1: 4px;
+  --e-2: 8px;
+  --e-3: 12px;
+  --e-4: 16px;
+  --e-5: 20px;
+  --e-6: 24px;
+  --e-7: 32px;
+  --e-8: 48px;
+
+  /* tipografia */
+  --fonte: "Inter Variable", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --fonte-mono: "Geist Mono Variable", "Cascadia Mono", Consolas, monospace;
+  --t-micro: 10.5px;
+  --t-legenda: 12px;
+  --t-corpo: 14px;
+  --t-titulo: 17px;
+  --t-grande: 22px;
+  --t-display: 34px;
+  --t-hero: 56px;
+
+  /* profundidade */
+  --sombra-1: inset 0 1px 0 var(--realce), 0 8px 24px rgba(0, 0, 0, 0.28);
+  --sombra-2: inset 0 1px 0 var(--realce), 0 24px 60px rgba(0, 0, 0, 0.45);
+  --sombra-3: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 40px 120px rgba(0, 0, 0, 0.62);
+
+  /* movimento */
+  --mola-suave: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --mola-viva: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --saida: cubic-bezier(0.4, 0, 1, 1);
+  --d-rapida: 140ms;
+  --d-media: 260ms;
+  --d-lenta: 520ms;
+}

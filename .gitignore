@@ -1,0 +1,44 @@
+# Jarvis LKM2: o que nunca entra no repositório.
+
+# Chaves e logins. Publicar qualquer um destes entrega a conta de alguém.
+**/api_keys.json
+**/token*.json
+**/client_secret*.json
+*credentials*.json
+*.key
+*.pem
+.env
+.env.*
+
+# Dados de quem usa: memória, conversas, finanças, reuniões, certificados
+**/dados/
+
+# Extensões que cada pessoa instala; o modelo para criar uma nova fica
+jarvis lkm2/extensoes/*
+!jarvis lkm2/extensoes/_modelo.py
+
+# Ambientes e dependências
+.venv/
+.venv-*/
+node_modules/
+
+# O que o Python e as compilações deixam para trás
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+*.apk
+
+# Registros, cópias de segurança e referências
+*.log
+_backup/
+_ref/
+
+# Editores e sistemas
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

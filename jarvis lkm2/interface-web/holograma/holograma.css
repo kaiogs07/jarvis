@@ -1,0 +1,616 @@
+/* Holograma em tela cheia: preto de verdade, o modelo no centro e quase nenhuma interface.
+   O que aparece fica nos cantos, pequeno, e some quando não é usado. */
+:root {
+  --hg-acento: #3fd8ff;
+  --hg-texto: #f4f1f7;
+  --hg-texto-2: #a8a6b8;
+  --hg-texto-3: #6d6b80;
+  --hg-vidro: rgba(10, 10, 18, 0.72);
+  --hg-borda: rgba(255, 255, 255, 0.08);
+  --hg-borda-forte: rgba(255, 255, 255, 0.16);
+  --hg-escutando: #3fd8ff;
+  --hg-falando: #ffb454;
+  --hg-pensando: #a98bff;
+  --hg-desligado: #ff4d5e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: "Sora Variable", "Segoe UI", sans-serif;
+  color: var(--hg-texto);
+  user-select: none;
+  background: #030307;
+}
+
+#raiz {
+  position: fixed;
+  inset: 0;
+  background: #030307;
+  overflow: hidden;
+}
+
+.hg-palco,
+.hg-maos,
+.hg-vinheta {
+  position: absolute;
+  inset: 0;
+}
+
+.hg-palco canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+.hg-vinheta {
+  pointer-events: none;
+  background: radial-gradient(ellipse 75% 70% at 50% 48%, transparent 55%, rgba(0, 0, 0, 0.75) 100%);
+}
+
+.hg-maos {
+  pointer-events: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* ---------------------------------------------------------------- canto superior esquerdo */
+.hg-marca {
+  position: absolute;
+  top: 22px;
+  left: 26px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: "Unbounded Variable", "Sora Variable", sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.26em;
+  color: var(--hg-texto-2);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.hg-titulo {
+  font-family: "Sora Variable", sans-serif;
+  letter-spacing: 0.04em;
+  font-size: 13px;
+  color: var(--hg-texto);
+}
+
+.hg-ponto {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--hg-acento);
+  box-shadow: 0 0 10px var(--hg-acento);
+  animation: hg-pulso 1.8s ease-in-out infinite;
+}
+
+@keyframes hg-pulso {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+/* ---------------------------------------------------------------- barra (some sozinha) */
+.hg-barra {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  transition: opacity 220ms ease, transform 220ms ease;
+}
+
+.hg-barra.hg-oculta {
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+}
+
+.hg-botoes {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--hg-vidro);
+  border: 1px solid var(--hg-borda);
+  backdrop-filter: blur(10px);
+}
+
+.hg-bt {
+  font-size: 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 12px;
+  color: var(--hg-texto-2);
+  cursor: pointer;
+}
+
+.hg-bt:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--hg-texto);
+}
+
+.hg-tema {
+  color: var(--hg-acento);
+}
+
+.hg-fechar:hover {
+  background: rgba(255, 77, 94, 0.18);
+  color: #ffd0d5;
+}
+
+/* ---------------------------------------------------------------- gesto atual (embaixo, no centro) */
+.hg-estado {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  padding: 7px 16px;
+  border-radius: 999px;
+  color: var(--hg-texto-2);
+  background: var(--hg-vidro);
+  border: 1px solid var(--hg-borda);
+  white-space: nowrap;
+}
+
+.hg-estado[data-ativo="girar"],
+.hg-estado[data-ativo="zoom"],
+.hg-estado[data-ativo="mover"],
+.hg-estado[data-ativo="explodir"] {
+  color: var(--hg-texto);
+  border-color: var(--hg-acento);
+}
+
+/* ---------------------------------------------------------------- ajuda (recolhe) */
+.hg-ajuda {
+  position: absolute;
+  left: 22px;
+  bottom: 24px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.hg-ajuda-bt {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--hg-borda-forte);
+  background: var(--hg-vidro);
+  color: var(--hg-texto-2);
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.hg-ajuda-lista {
+  font-size: 11.5px;
+  line-height: 1.85;
+  color: var(--hg-texto-3);
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--hg-vidro);
+  border: 1px solid var(--hg-borda);
+  transition: opacity 300ms ease, transform 300ms ease;
+}
+
+.hg-ajuda-lista b {
+  color: var(--hg-texto);
+  font-weight: 500;
+  margin-right: 6px;
+}
+
+.hg-ajuda.hg-recolhida .hg-ajuda-lista {
+  opacity: 0;
+  transform: translateX(-8px);
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------- voz (o microfone do Jarvis) */
+.hg-voz {
+  --cor: var(--hg-desligado);
+  --n: 0;
+  position: absolute;
+  right: 24px;
+  bottom: 22px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hg-voz[data-estado="escutando"] {
+  --cor: var(--hg-escutando);
+}
+
+.hg-voz[data-estado="falando"] {
+  --cor: var(--hg-falando);
+}
+
+.hg-voz[data-estado="pensando"] {
+  --cor: var(--hg-pensando);
+}
+
+.hg-voz-rotulo {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--hg-texto-2);
+}
+
+.hg-mic {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--cor) 60%, transparent);
+  background: color-mix(in srgb, var(--cor) 12%, rgba(6, 6, 12, 0.85));
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 0 calc(6px + var(--n) * 38px) color-mix(in srgb, var(--cor) 55%, transparent);
+  transition: box-shadow 80ms linear, border-color 200ms ease, background 200ms ease;
+}
+
+/* Anel que pulsa com o volume da voz. */
+.hg-mic::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 1.5px solid var(--cor);
+  opacity: calc(0.15 + var(--n) * 0.8);
+  transform: scale(calc(1 + var(--n) * 0.35));
+  transition: transform 80ms linear, opacity 80ms linear;
+}
+
+.hg-mic svg {
+  width: 22px;
+  height: 22px;
+  fill: var(--cor);
+}
+
+.hg-voz[data-estado="desligado"] .hg-mic::before {
+  content: "";
+  position: absolute;
+  width: 26px;
+  height: 2px;
+  background: var(--cor);
+  transform: rotate(-45deg);
+  border-radius: 2px;
+}
+
+.hg-interromper {
+  font-size: 11.5px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--hg-falando) 50%, transparent);
+  background: rgba(255, 180, 84, 0.1);
+  color: #ffe2b8;
+  cursor: pointer;
+}
+
+/* ---------------------------------------------------------------- câmera (só conferência) */
+.hg-previa {
+  position: absolute;
+  right: 18px;
+  top: 64px;
+  width: 260px;
+  height: 146px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--hg-borda-forte);
+  background: #000;
+  cursor: move;
+  touch-action: none;
+  z-index: 5;
+}
+
+.hg-previa.hg-cortando {
+  cursor: crosshair;
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.hg-previa-ferramentas {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.hg-previa:hover .hg-previa-ferramentas,
+.hg-previa.hg-cortando .hg-previa-ferramentas {
+  opacity: 1;
+}
+
+.hg-previa-bt {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(6, 6, 12, 0.75);
+  color: var(--hg-texto);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.hg-previa-bt:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.hg-cortando .hg-previa-bt[data-previa="cortar"] {
+  background: var(--hg-acento);
+  color: #000;
+}
+
+.hg-previa-dica {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  font-size: 10.5px;
+  text-align: center;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+}
+
+.hg-previa-alca {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 22px;
+  height: 22px;
+  cursor: nwse-resize;
+  touch-action: none;
+  /* Três tracinhos na diagonal, como as alças de redimensionar. */
+  background:
+    linear-gradient(-45deg, transparent 38%, rgba(255, 255, 255, 0.55) 38%, rgba(255, 255, 255, 0.55) 44%, transparent 44%,
+      transparent 56%, rgba(255, 255, 255, 0.55) 56%, rgba(255, 255, 255, 0.55) 62%, transparent 62%);
+  background-size: 14px 14px;
+  background-position: 4px 4px;
+  transform: scaleY(1);
+  background-repeat: no-repeat;
+  opacity: 0.55;
+}
+
+.hg-previa:hover .hg-previa-alca {
+  opacity: 1;
+}
+
+.hg-previa canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0.8;
+}
+
+.hg-previa.hg-escondida {
+  display: none;
+}
+
+.hg-camera-nome {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 4px #000;
+}
+
+/* ---------------------------------------------------------------- avisos */
+.hg-gerando {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--hg-vidro);
+  border: 1px solid var(--hg-borda-forte);
+}
+
+.hg-giro {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.12);
+  border-top-color: var(--hg-acento);
+  animation: hg-girar 0.9s linear infinite;
+}
+
+@keyframes hg-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.hg-aviso {
+  position: absolute;
+  bottom: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 60%;
+  text-align: center;
+  font-size: 12.5px;
+  padding: 9px 16px;
+  border-radius: 10px;
+  background: var(--hg-vidro);
+  border: 1px solid var(--hg-borda-forte);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------- nome da peça apontada */
+.hg-rotulo {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-width: 260px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(6, 6, 12, 0.86);
+  border: 1px solid var(--hg-borda);
+  border-left: 2px solid var(--hg-acento);
+  transition: transform 80ms linear;
+}
+
+.hg-rotulo b {
+  font-family: "Unbounded Variable", "Sora Variable", sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.hg-rotulo small {
+  font-size: 11px;
+  color: var(--hg-texto-2);
+}
+
+/* ---------------------------------------------------------------- galeria */
+.hg-galeria {
+  position: absolute;
+  top: 64px;
+  right: 18px;
+  bottom: 96px;
+  width: 290px;
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(8, 8, 14, 0.9);
+  border: 1px solid var(--hg-borda);
+  backdrop-filter: blur(10px);
+}
+
+.hg-galeria h3 {
+  margin: 0 0 4px;
+  font-family: "Unbounded Variable", "Sora Variable", sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--hg-texto-2);
+}
+
+.hg-galeria h4 {
+  margin: 14px 0 8px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--hg-texto-3);
+}
+
+.hg-grade {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.hg-cartao {
+  text-align: left;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--hg-borda);
+  background: rgba(255, 255, 255, 0.02);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hg-cartao:hover,
+.hg-cartao.hg-atual {
+  border-color: var(--hg-acento);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.hg-mini {
+  aspect-ratio: 1;
+  border-radius: 7px;
+  background: radial-gradient(circle at 50% 60%, rgba(255, 255, 255, 0.06), #030307 70%) center / cover no-repeat;
+}
+
+.hg-cartao span {
+  font-size: 11px;
+  line-height: 1.3;
+  color: var(--hg-texto-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---------------------------------------------------------------- gravando */
+.hg-rec {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  padding: 6px 14px;
+  border-radius: 999px;
+  color: #ffd0d5;
+  background: rgba(40, 6, 10, 0.75);
+  border: 1px solid rgba(255, 77, 94, 0.45);
+}
+
+.hg-rec span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff4d5e;
+  box-shadow: 0 0 10px #ff4d5e;
+  animation: hg-pulso 1s ease-in-out infinite;
+}
+
+.hg-rec b {
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.hg-bt-gravar {
+  color: #ff8c97;
+}
+
+.hg-rec:not([hidden]) ~ .hg-gerando {
+  top: 54px;
+}
+
+/* ---------------------------------------------------------------- cenas com jeito próprio */
+@keyframes hg-detalhe-entra {
+  from {
+    opacity: 0;
+    transform: translateX(16px) scale(0.98);
+  }
+}
+
+.hg-so-cerebro {
+  display: none;
+}
+
+#raiz[data-cerebro="sim"] .hg-so-cerebro {
+  display: block;
+}

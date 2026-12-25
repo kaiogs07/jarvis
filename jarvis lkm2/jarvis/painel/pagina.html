@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jarvis</title>
+<link rel="stylesheet" href="/estilo/fontes.css">
+<link rel="stylesheet" href="/estilo/tokens.css">
+<link rel="stylesheet" href="/estilo/base.css">
+<style>
+/* Painel de ajustes do Jarvis — Vidro orbital (no estilo dos Ajustes do Sistema).
+   Tokens, fontes e primitivos v-* vêm de /estilo. As classes abaixo são as que o JS desta página gera. */
+html { scroll-behavior: smooth; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+a { color: var(--acento); }
+
+.shell { display: grid; grid-template-columns: 272px minmax(0, 1fr); min-height: 100vh; }
+.shell > * { min-width: 0; }
+
+/* ------------------------------------------------------------ barra lateral */
+aside.mark {
+  position: sticky; top: 0; align-self: start; height: 100vh; display: flex; flex-direction: column; gap: 10px;
+  padding: 18px 12px 14px; border-right: 1px solid var(--divisor);
+  background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012));
+  -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%);
+}
+aside.mark h1 {
+  display: flex; align-items: center; gap: 10px; margin: 4px 8px 6px;
+  font-size: 15px; font-weight: 650; letter-spacing: .2em; text-transform: uppercase;
+}
+aside.mark h1 .simbolo { width: 30px; height: 30px; color: var(--acento); filter: drop-shadow(0 0 10px color-mix(in oklab, var(--acento) 55%, transparent)); }
+aside.mark h1 .simbolo .v-icone { width: 30px; height: 30px; stroke-width: 1.3; }
+aside.mark h1 small { display: block; margin-top: 3px; font-size: 11.5px; font-weight: 450; letter-spacing: 0; text-transform: none; color: var(--texto-3); }
+#menu-busca { margin: 4px 0 6px; height: 32px; min-height: 32px; padding: 6px 10px 6px 32px; font-size: 13px;
+  background: rgba(0,0,0,.25) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235e6876' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4.5 4.5'/%3E%3C/svg%3E") no-repeat 10px center / 15px; }
+nav#menu, nav#menu-sexta { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; padding: 0 2px; scrollbar-width: none; }
+nav#menu::-webkit-scrollbar, nav#menu-sexta::-webkit-scrollbar { display: none; }
+nav#menu .grupo, nav#menu-sexta .grupo { margin: 14px 10px 5px; font-size: 10.5px; font-weight: 650; letter-spacing: .12em; color: var(--texto-3); }
+nav#menu .grupo:first-child, nav#menu-sexta .grupo:first-child { margin-top: 2px; }
+
+/* seletor Jarvis | Sexta-feira no topo da barra */
+.persona-troca { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(0,0,0,.28); border: 1px solid var(--borda); }
+.persona-troca button[data-persona] { height: 30px !important; min-height: 30px; padding: 0 8px !important; border-radius: 9px !important; font-size: 12.5px !important; font-weight: 600;
+  background: transparent !important; color: var(--texto-2) !important; border: 1px solid transparent !important; box-shadow: none !important; }
+.persona-troca button[data-persona].ativo { background: var(--vidro-3) !important; color: var(--texto) !important; border-color: var(--borda-forte) !important; box-shadow: inset 0 1px 0 var(--realce) !important; }
+.persona-comando { display: flex; align-items: center; gap: 6px; margin: 0 6px; font-size: 11.5px; color: var(--texto-3); }
+.persona-comando i { width: 6px; height: 6px; border-radius: 50%; background: var(--acento); box-shadow: 0 0 8px var(--acento); flex: none; }
+.persona-comando button { height: auto !important; min-height: 0; padding: 0 !important; margin-left: auto; background: none !important; border: 0 !important; box-shadow: none !important;
+  color: var(--acento) !important; font-size: 11.5px !important; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.sx-tabela { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sx-tabela td { padding: 9px 8px; border-top: 1px solid var(--divisor); vertical-align: top; }
+.sx-tabela td:first-child { width: 1%; white-space: nowrap; color: var(--texto-3); font-family: var(--fonte-mono); font-size: 11.5px; }
+.sx-tabela small { display: block; margin-top: 2px; color: var(--texto-3); font-family: var(--fonte-mono); font-size: 11.5px; overflow-wrap: anywhere; }
+.sx-conta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--divisor); }
+.sx-conta:first-of-type { border-top: 0; }
+.sx-conta > div { flex: 1; min-width: 200px; }
+.sx-conta > div small { display: block; color: var(--texto-3); font-size: 12px; overflow-wrap: anywhere; }
+.sx-conta .estado { font-size: 12px; font-weight: 600; }
+.sx-conta .estado.bom { color: var(--ok); } .sx-conta .estado.ruim { color: var(--desligado); } .sx-conta .estado.meio { color: var(--alerta); }
+.sx-conta button { height: 30px !important; padding: 0 12px !important; font-size: 12.5px !important; }
+.sx-conta .token { display: flex; gap: 8px; width: 100%; }
+.sx-conta .token input { flex: 1; margin: 0; }
+.sx-pastas { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.sx-pastas button { height: 26px !important; padding: 0 10px !important; font-size: 12px !important; font-family: var(--fonte-mono); }
+button.atalho {
+  appearance: none; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 34px; padding: 5px 8px;
+  border: 0; border-radius: 9px; background: transparent; color: var(--texto); font: inherit; font-size: 13.5px;
+  text-align: left; cursor: pointer; transition: background var(--d-rapida);
+}
+button.atalho:hover { background: var(--vidro-2); }
+button.atalho .ic {
+  flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px;
+  background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.04));
+  border: 1px solid var(--borda); color: var(--texto-2); box-shadow: inset 0 1px 0 var(--realce);
+}
+button.atalho .ic .v-icone { width: 15px; height: 15px; }
+button.atalho span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+button.atalho small { display: none; }
+button.atalho.ativo { background: var(--acento-suave); }
+button.atalho.ativo .ic { background: var(--acento); color: var(--texto-inverso); border-color: transparent; box-shadow: 0 0 14px color-mix(in oklab, var(--acento) 40%, transparent); }
+#cheio { align-self: stretch; }
+
+/* ------------------------------------------------------------ conteúdo */
+main { min-width: 0; padding: 26px 40px 140px; }
+main > .pagina, #cabeca-pagina { max-width: 880px; margin: 0 auto; }
+#cabeca-pagina { display: flex; align-items: flex-end; gap: 14px; padding: 6px 0 22px; }
+#cabeca-pagina .ic { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--acento); color: var(--texto-inverso); box-shadow: 0 8px 26px color-mix(in oklab, var(--acento) 30%, transparent); }
+#cabeca-pagina .ic .v-icone { width: 22px; height: 22px; }
+#cabeca-pagina h2 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -.025em; line-height: 1.1; }
+#cabeca-pagina p { margin: 4px 0 0; color: var(--texto-2); font-size: 13.5px; }
+.pagina { animation: v-entrar var(--d-media) var(--mola-suave); }
+
+section.bloco, article.bloco {
+  position: relative; margin: 0 0 16px; padding: 18px 20px 20px; border-radius: 16px;
+  background: var(--vidro-1); border: 1px solid var(--borda); box-shadow: var(--sombra-1);
+}
+section.bloco h2, article.bloco h2 { margin: 0 0 10px; font-size: 15px; font-weight: 650; letter-spacing: -.012em; }
+section.bloco > p, article.bloco > p { margin: 6px 0; color: var(--texto-2); font-size: 13.5px; line-height: 1.55; }
+article.bloco strong { font-size: 14px; }
+.nota { color: var(--texto-2) !important; font-size: 12.5px !important; line-height: 1.55; }
+p.k { margin: 0 0 6px; font-size: 10.5px; font-weight: 650; letter-spacing: .14em; text-transform: uppercase; color: var(--texto-3); }
+
+label { display: block; margin: 16px 0 6px; font-size: 12.5px; font-weight: 600; color: var(--texto-2); }
+section.bloco > label:first-of-type, section.bloco h2 + label { margin-top: 6px; }
+input:not([type=checkbox]):not([type=radio]), select, textarea {
+  appearance: none; width: 100%; min-height: 38px; padding: 8px 12px; border-radius: var(--r-controle);
+  border: 1px solid var(--borda); background: rgba(0,0,0,.24); color: var(--texto); font: inherit; font-size: 13.5px;
+  outline: none; box-shadow: inset 0 1px 2px rgba(0,0,0,.25); transition: border-color var(--d-rapida), box-shadow var(--d-rapida);
+}
+input::placeholder, textarea::placeholder { color: var(--texto-3); }
+input:not([type=checkbox]):focus, select:focus, textarea:focus { border-color: var(--acento-linha); box-shadow: 0 0 0 3px var(--acento-suave); }
+select { padding-right: 34px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239aa5b3' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 10l4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; background-size: 16px; }
+select option { background: var(--fundo-2); color: var(--texto); }
+textarea { min-height: 110px; resize: vertical; line-height: 1.55; font-family: var(--fonte-mono); font-size: 12.5px; }
+input[type=number] { max-width: 220px; }
+
+/* interruptores: os checkboxes viram alternadores e a linha vira uma linha de ajuste */
+label.check, div.check {
+  display: flex; align-items: center; gap: 14px; margin: 0; padding: 12px 0; font-size: 13.5px; font-weight: 500; color: var(--texto);
+  border-top: 1px solid var(--divisor);
+}
+section.bloco h2 + label.check, section.bloco h2 + div.check { border-top: 0; padding-top: 4px; }
+label.check { cursor: pointer; justify-content: space-between; }
+label.check input[type=checkbox] { order: 2; margin-left: auto; }
+input[type=checkbox] {
+  appearance: none; -webkit-appearance: none; flex: none; width: 38px; height: 22px; margin: 0; border-radius: 999px;
+  border: 1px solid var(--borda); background-color: rgba(255,255,255,.1);
+  background-image: radial-gradient(circle, #fff 0 8px, transparent 8.6px); background-size: 20px 20px; background-repeat: no-repeat; background-position: 1px center;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.3); cursor: pointer;
+  transition: background-position var(--d-media) var(--mola-viva), background-color var(--d-media) var(--mola-suave);
+}
+input[type=checkbox]:checked { background-color: var(--ok); border-color: transparent; background-position: 17px center; }
+div.check small { color: var(--texto-2) !important; font-size: 12px; }
+div.check span { min-width: 0; }
+
+/* botões: padrão = primário; .ghost = secundário */
+button:not(.atalho):not([data-sem-estilo]) {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 34px; padding: 0 16px;
+  border-radius: var(--r-controle); border: 1px solid transparent; background: var(--acento); color: var(--texto-inverso);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 8px 22px color-mix(in oklab, var(--acento) 20%, transparent);
+  transition: filter var(--d-rapida), transform var(--d-rapida), background var(--d-rapida), border-color var(--d-rapida);
+}
+button:not(.atalho):hover { filter: brightness(1.08); }
+button:not(.atalho):active { transform: scale(.97); }
+button:disabled { opacity: .45; cursor: default; filter: none; transform: none; }
+button.ghost:not(.atalho) { background: var(--vidro-2); color: var(--texto); border-color: var(--borda); box-shadow: inset 0 1px 0 var(--realce); }
+button.ghost:not(.atalho):hover { background: var(--vidro-3); filter: none; border-color: var(--borda-forte); }
+button.ghost.ativo:not(.atalho) { background: var(--acento-suave); border-color: var(--acento-linha); color: var(--acento-forte); }
+.acoes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+section.bloco > button { margin: 12px 8px 0 0; }
+
+/* status */
+section.status { margin: 0 0 16px; padding: 14px 18px; border-radius: 14px; background: var(--vidro-1); border: 1px solid var(--borda); }
+section.status p { margin: 3px 0; font-size: 13.5px; color: var(--texto-2); }
+.bom, .ruim { display: flex; align-items: center; gap: 8px; color: var(--texto) !important; }
+.bom::before, .ruim::before { content: ""; width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.bom::before { background: var(--ok); box-shadow: 0 0 0 3px color-mix(in oklab, var(--ok) 20%, transparent), 0 0 10px var(--ok); }
+.ruim::before { background: var(--desligado); box-shadow: 0 0 0 3px color-mix(in oklab, var(--desligado) 20%, transparent), 0 0 10px var(--desligado); }
+
+details { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.18); border: 1px solid var(--divisor); }
+summary { cursor: pointer; font-size: 13px; font-weight: 600; color: var(--texto-2); }
+summary:hover { color: var(--texto); }
+details ol { padding-left: 20px; }
+
+pre.leitura, p.leitura {
+  margin: 0; padding: 16px 18px; border-radius: 14px; background: rgba(0,0,0,.25); border: 1px solid var(--borda);
+  font: 12.5px/1.65 var(--fonte-mono); color: var(--texto); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 70vh; overflow: auto;
+}
+p.leitura { font-family: var(--fonte); font-size: 14px; color: var(--texto-2); }
+progress { appearance: none; width: 100%; height: 6px; border: 0; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,.08); }
+progress::-webkit-progress-bar { background: rgba(255,255,255,.08); }
+progress::-webkit-progress-value { background: linear-gradient(90deg, color-mix(in oklab, var(--acento) 60%, transparent), var(--acento)); border-radius: 999px; }
+
+/* briefing */
+.grade { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.peca { position: relative; padding: 18px 20px; border-radius: 18px; background: var(--vidro-1); border: 1px solid var(--borda); box-shadow: var(--sombra-1); animation: v-entrar var(--d-lenta) var(--mola-suave) both; }
+.peca.larga { grid-column: 1 / -1; }
+.peca .topo { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.peca .topo .selo { color: var(--texto-2); display: grid; place-items: center; }
+.peca .topo .selo .v-icone { width: 16px; height: 16px; }
+.peca .topo .k { flex: 1; margin: 0; }
+.peca .topo .lado { font-size: 12px; color: var(--texto-3); }
+.peca .v { margin: 0; font-size: 44px; font-weight: 200; letter-spacing: -.04em; line-height: 1.05; }
+.peca .v.medio { font-size: 19px; font-weight: 600; letter-spacing: -.015em; line-height: 1.3; }
+.peca .s { margin: 6px 0 0; color: var(--texto-2); font-size: 13px; }
+.peca .hora { margin: 8px 0 0; font: 22px var(--fonte-mono); color: var(--acento); }
+.pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.pills span { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; background: var(--vidro-2); border: 1px solid var(--borda); font-size: 12px; color: var(--texto-2); }
+.pills button { height: 30px !important; padding: 0 12px !important; font-size: 12.5px !important; }
+.peca .alerta { margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: color-mix(in oklab, var(--alerta) 7%, transparent); border: 1px solid color-mix(in oklab, var(--alerta) 24%, transparent); }
+.peca .alerta .mag { margin: 0 0 3px; font-size: 10.5px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; color: var(--alerta); }
+.peca .alerta .s { margin: 0; color: var(--texto); }
+
+/* monitor */
+.aneis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.anel { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 12px 18px; border-radius: 18px; background: var(--vidro-1); border: 1px solid var(--borda); }
+.anel > span { font-size: 11px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; color: var(--texto-3); }
+.aro { --p: 0; width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(closest-side, var(--fundo-2) calc(100% - 7px), transparent calc(100% - 6px)), conic-gradient(var(--acento) calc(var(--p) * 1%), rgba(255,255,255,.07) 0); }
+.aro strong { font: 500 15px var(--fonte-mono); }
+
+/* consumo */
+.totais { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.totais > div { padding: 16px 18px; border-radius: 16px; background: var(--vidro-1); border: 1px solid var(--borda); display: flex; flex-direction: column; gap: 4px; }
+.totais span { font-size: 10.5px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase; color: var(--texto-3); }
+.totais strong { font: 300 26px var(--fonte-mono); letter-spacing: -.02em; }
+.totais small { font-size: 12px; color: var(--texto-2); }
+.medidor { margin-bottom: 10px; padding: 14px 18px; border-radius: 14px; background: var(--vidro-1); border: 1px solid var(--borda); }
+.medidor header { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; font-weight: 600; }
+.medidor header strong { font: 500 13px var(--fonte-mono); color: var(--acento); }
+.medidor .barra { height: 6px; margin: 10px 0 8px; border-radius: 999px; background: rgba(255,255,255,.07); overflow: hidden; }
+.medidor .barra i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, color-mix(in oklab, var(--acento) 55%, transparent), var(--acento)); box-shadow: 0 0 12px color-mix(in oklab, var(--acento) 45%, transparent); }
+.medidor small { display: block; font-size: 12px; color: var(--texto-2); line-height: 1.5; }
+#tokens-zerar { margin-top: 6px; }
+
+/* comandos */
+#comandos-lista section.bloco { padding: 6px 20px; }
+#comandos-lista section.bloco h2 { margin: 12px 0 4px; }
+.comando { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--divisor); }
+#comandos-lista h2 + .comando { border-top: 0; }
+.comando > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.comando strong { font-size: 14px; font-weight: 550; }
+.comando span { font-size: 12.5px; color: var(--texto-2); }
+
+/* primeiros passos */
+.wizard { display: grid; grid-template-columns: 240px 1fr; gap: 18px; }
+ol.trilha { margin: 0; padding: 14px; list-style: none; border-radius: 16px; background: var(--vidro-1); border: 1px solid var(--borda); display: flex; flex-direction: column; gap: 4px; }
+ol.trilha li { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 10px; font-size: 13px; color: var(--texto-2); }
+ol.trilha li .n { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--borda-forte); font: 12px var(--fonte-mono); }
+ol.trilha li.ok { color: var(--texto); }
+ol.trilha li.ok .n { background: var(--ok); border-color: transparent; color: var(--texto-inverso); }
+ol.trilha li.agora { background: var(--acento-suave); color: var(--texto); }
+ol.trilha li.agora .n { border-color: var(--acento); color: var(--acento); }
+.etapa { padding: 26px; border-radius: 18px; background: var(--vidro-1); border: 1px solid var(--borda); }
+.etapa h3 { margin: 0 0 8px; font-size: 24px; font-weight: 650; letter-spacing: -.025em; }
+
+/* avisos e barra de salvar */
+#toast {
+  position: fixed; z-index: 90; right: 22px; top: 22px; max-width: 380px; padding: 12px 16px 12px 40px; border-radius: 14px;
+  background: var(--vidro-folha); border: 1px solid var(--borda-forte); box-shadow: var(--sombra-2);
+  -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); animation: v-entrar var(--d-media) var(--mola-viva);
+}
+#toast::before { content: ""; position: absolute; left: 16px; top: 17px; width: 10px; height: 10px; border-radius: 50%; background: var(--acento); box-shadow: 0 0 10px var(--acento); }
+#toast.ok::before { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+#toast.erro::before { background: var(--desligado); box-shadow: 0 0 10px var(--desligado); }
+#toast strong { display: block; font-size: 13.5px; }
+#toast p { margin: 2px 0 0; font-size: 12.5px; color: var(--texto-2); }
+#barra-salvar {
+  position: fixed; z-index: 60; left: calc(272px + (100% - 272px) / 2); bottom: 20px; transform: translateX(-50%);
+  display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 18px;
+  background: var(--vidro-folha); border: 1px solid var(--borda-forte); box-shadow: var(--sombra-3);
+  -webkit-backdrop-filter: blur(30px) saturate(160%); backdrop-filter: blur(30px) saturate(160%); animation: v-entrar var(--d-media) var(--mola-viva);
+}
+#barra-salvar button { height: 40px; padding: 0 22px; }
+
+/* celular e janelas estreitas */
+@media (max-width: 800px) {
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  aside.mark { position: sticky; top: 0; z-index: 20; height: auto; padding: 12px 12px 8px; border-right: 0; border-bottom: 1px solid var(--divisor); }
+  aside.mark h1 { margin: 0 4px 4px; }
+  #menu-busca, #cheio, nav#menu .grupo, nav#menu-sexta .grupo, .persona-comando { display: none; }
+  nav#menu, nav#menu-sexta { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 4px; }
+  button.atalho { width: auto; flex: none; padding: 5px 10px 5px 6px; background: var(--vidro-1); border: 1px solid var(--borda); }
+  main { padding: 18px 16px 120px; }
+  #cabeca-pagina { padding-bottom: 14px; }
+  #cabeca-pagina h2 { font-size: 22px; }
+  .grade, .totais, .wizard { grid-template-columns: 1fr; }
+  #barra-salvar { left: 50%; width: calc(100% - 32px); justify-content: center; }
+  #barra-salvar button { width: 100%; }
+  section.bloco, article.bloco { padding: 16px; }
+}
+</style>
+</head>
+<body class="v-corpo">
+<div id="toast" hidden role="status"></div>
+<div class="shell">
+  <aside class="mark">
+    <h1><span class="simbolo"><svg class="v-icone" viewBox="0 0 24 24"><use id="marca-icone" href="/estilo/icones.svg#i-nucleo"/></svg></span><span id="marca-nome">Jarvis<small>Ajustes e centro de comando</small></span></h1>
+    <!--parte:persona-->
+    <input id="menu-busca" type="search" placeholder="Buscar" aria-label="Buscar nos ajustes" autocomplete="off">
+    <nav id="menu">
+      <div class="grupo">VISÃO GERAL</div>
+      <!--parte:menu-plugins-->
+      <button class="atalho" type="button" data-pag="chat" data-icone="conversa"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-conversa"/></svg></span><span data-k="menu_chat">Chat</span><small>Conversa, pesquisa e executa</small></button>
+      <button class="atalho" type="button" data-pag="jarvis" data-icone="nucleo"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-nucleo"/></svg></span><span data-k="menu_jarvis">Jarvis</span><small>Voz, núcleo e estações</small></button>
+      <button class="atalho ativo" type="button" data-pag="briefing" data-icone="sol"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-sol"/></svg></span><span data-k="menu_briefing">Briefing</span><small><!--parte:menu-briefing|Notícias e clima--></small></button>
+      <button class="atalho" type="button" data-pag="comandos" data-icone="comando"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-comando"/></svg></span><span>Lista de comandos</span><small>O que dá para pedir, com exemplos</small></button>
+      <div class="grupo">DADOS</div>
+      <!--parte:menu-aulas-->
+      <!--parte:menu-caderno-->
+      <button class="atalho" type="button" data-pag="memoria" data-icone="memoria"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-memoria"/></svg></span><span>Memória</span><small>Contexto, curto e longo prazo</small></button>
+      <button class="atalho" type="button" data-pag="fontes" data-icone="dados"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-dados"/></svg></span><span data-k="menu_fontes">Fontes de dados</span><small>Conexões e memória</small></button>
+      <button class="atalho" type="button" data-pag="monitor" data-icone="hardware"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-hardware"/></svg></span><span data-k="menu_monitor">Monitoramento</span><small>Máquina e bem-estar</small></button>
+      <button class="atalho" type="button" data-pag="tokens" data-icone="consumo"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-consumo"/></svg></span><span data-k="menu_tokens">Consumo</span><small>Tokens e custo por ferramenta</small></button>
+      <!--parte:menu-financeiro-->
+      <div class="grupo">SISTEMA</div>
+      <button class="atalho" type="button" data-pag="perfil" data-icone="usuario"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-usuario"/></svg></span><span>Seu perfil</span><small>Onboarding e preferências aprendidas</small></button>
+      <button class="atalho" type="button" data-pag="logs" data-icone="registro"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-registro"/></svg></span><span data-k="menu_logs">Logs</span><small>Eventos desta sessão</small></button>
+      <button class="atalho" type="button" data-pag="config" data-icone="ajustes"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-ajustes"/></svg></span><span data-k="menu_config">Configurações</span><small>Chaves, voz e idioma</small></button>
+      <button class="atalho" type="button" data-pag="ativacao" data-icone="chave"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-chave"/></svg></span><span>Ativação</span><small>A chave da versão completa</small></button>
+      <button class="atalho" type="button" data-pag="passos" data-icone="bandeira"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-bandeira"/></svg></span><span data-k="menu_passos">Primeiros passos</span><small>Microfone, câmera e rosto</small></button>
+    </nav>
+    <!--parte:menu-sexta-->
+    <button class="ghost" type="button" id="cheio" data-k="cheia">Inteira</button>
+  </aside>
+  <main>
+    <header id="cabeca-pagina"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use id="cabeca-icone" href="/estilo/icones.svg#i-sol"/></svg></span><div><h2 id="cabeca-titulo">Briefing</h2><p id="cabeca-sub"></p></div></header>
+    <div class="pagina" id="pag-chat" hidden><pre class="leitura" id="chat"></pre></div>
+    <div class="pagina" id="pag-perfil" hidden>
+      <section class="bloco">
+        <h2>Seu perfil</h2>
+        <p>O Jarvis pode perguntar durante a conversa. Suas respostas ficam aqui, junto das preferências ajustadas por ‘Gostei’ e ‘Menos disso’ nas matérias.</p>
+        <label for="perfil-assuntos">Quais assuntos você gostaria de acompanhar?</label>
+        <input id="perfil-assuntos" maxlength="300" placeholder="Responda quando quiser">
+        <label for="perfil-evitar">Que assuntos você prefere ver menos?</label>
+        <input id="perfil-evitar" maxlength="300" placeholder="Pode responder nenhum">
+        <label for="perfil-apresentacao">Quando eu pedir notícias</label>
+        <select id="perfil-apresentacao"><option value="abrir">Abrir a tela da matéria</option><option value="cartao">Mostrar só o cartão</option></select>
+        <p id="perfil-aprendido"></p>
+        <button type="button" id="perfil-salvar">Salvar perfil</button>
+        <p id="perfil-aviso" role="status"></p>
+      </section>
+    </div>
+    <div class="pagina" id="pag-jarvis" hidden>
+      <p data-k="jarvis_painel">O núcleo fica na janela do Jarvis.</p>
+      <button type="button" id="abrir-estacoes" data-k="abrir_estacoes">Abrir estações</button>
+    </div>
+    <div class="pagina" id="pag-briefing"><div class="grade" id="visao"></div></div>
+    <div class="pagina" id="pag-comandos" hidden>
+      <section class="bloco">
+        <h2>Lista de comandos</h2>
+        <p class="nota">São exemplos: fale do seu jeito, o Jarvis entende o pedido e não a frase exata. Onde houver “Abrir”, o clique faz o mesmo que a voz.</p>
+        <label for="comandos-busca">Procurar um comando</label>
+        <input id="comandos-busca" maxlength="80" placeholder="Ex.: vídeo, contrato, volume, modo">
+        <div class="pills" id="comandos-grupos"></div>
+      </section>
+      <div id="comandos-lista"></div>
+    </div>
+    <div class="pagina" id="pag-fontes" hidden><pre class="leitura" id="fontes"></pre></div>
+    <div class="pagina" id="pag-memoria" hidden>
+      <div class="grade" id="memoria-camadas"></div>
+      <section class="bloco">
+        <h2>O que o Jarvis lembra</h2>
+        <p>Fatos confirmados, resumos de conversas e suas origens. Você pode corrigir ou retirar uma lembrança da recuperação.</p>
+        <label for="memoria-busca">Buscar por assunto ou significado</label>
+        <input id="memoria-busca" maxlength="500" placeholder="Ex.: como prefiro receber respostas?">
+        <div class="acoes"><button type="button" id="memoria-buscar">Buscar</button><button type="button" class="ghost" id="memoria-todos">Ver todas</button></div>
+        <p id="memoria-aviso" role="status"></p>
+        <div id="memoria-registros"></div>
+      </section>
+      <section class="bloco">
+        <h2 id="memoria-editor-titulo">Adicionar lembrança</h2>
+        <label for="memoria-categoria">Categoria</label>
+        <select id="memoria-categoria"><option value="preferences">Preferência</option><option value="identity">Identidade</option><option value="projects">Projeto</option><option value="relationships">Pessoa</option><option value="wishes">Objetivo</option><option value="notes">Assunto / nota</option><option value="episodios">Resumo de conversa</option></select>
+        <label for="memoria-chave">Nome do assunto</label><input id="memoria-chave" maxlength="100">
+        <label for="memoria-valor">Informação</label><textarea id="memoria-valor" maxlength="6000" rows="5" style="width:100%;box-sizing:border-box"></textarea>
+        <div class="acoes"><button type="button" id="memoria-salvar">Salvar lembrança</button><button type="button" class="ghost" id="memoria-nova">Nova</button></div>
+        <p id="memoria-editor-aviso" role="status"></p>
+      </section>
+      <section class="bloco">
+        <h2>Ocupação do curto prazo</h2>
+        <p>Ao atingir 100%, o Jarvis resume os trechos mais antigos para o longo prazo e mantém os últimos turnos. A medição considera uma estimativa do texto; o histórico original permanece local.</p>
+        <label for="memoria-orcamento">Orçamento em tokens estimados</label><input id="memoria-orcamento" type="number" min="2000" max="64000" step="1000" value="12000">
+        <label for="memoria-device">EmbeddingGemma 2</label><select id="memoria-device"><option value="auto">Automático: GPU disponível ou CPU</option><option value="cpu">CPU</option><option value="cuda">GPU com fallback para CPU</option></select>
+        <div class="acoes"><button type="button" class="ghost" id="memoria-configurar">Aplicar</button><button type="button" class="ghost" id="memoria-compactar">Compactar agora</button></div>
+        <p id="memoria-config-aviso" role="status"></p>
+      </section>
+    </div>
+    <div class="pagina" id="pag-monitor" hidden><div class="aneis" id="aneis"></div></div>
+    <div class="pagina" id="pag-tokens" hidden>
+      <div class="totais" id="tokens-totais"></div>
+      <div id="tokens-lista"></div>
+      <!--parte:consumo-paineis-->
+      <button class="ghost" type="button" id="tokens-zerar" data-k="zerar_consumo">Zerar a contagem</button>
+    </div>
+    <!--parte:paginas-sexta-->
+    <div class="pagina" id="pag-logs" hidden><pre class="leitura" id="logs"></pre></div>
+    <div class="pagina" id="pag-passos" hidden>
+      <div class="wizard">
+        <ol class="trilha" id="passos"></ol>
+        <div class="etapa">
+          <p class="k">Preparação do assistente</p>
+          <h3>Olá. Vamos deixar o JARVIS pronto.</h3>
+          <p class="nota">Em poucos passos: microfone, câmera, conta e o rosto. O resto pode ficar para depois.</p>
+          <div class="acoes">
+            <button type="button" id="ir-config">Começar</button>
+            <button class="ghost" type="button" id="enrolar" data-k="cadastrar">Cadastrar rosto agora</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!--parte:paginas-->
+    <!--parte:paginas-aulas-->
+    <div class="pagina" id="pag-ativacao" hidden>
+      <section class="bloco">
+        <h2>Versão completa</h2>
+        <p id="ativacao-estado" role="status">Olhando a sua chave…</p>
+        <label for="ativacao-chave">Chave de ativação</label>
+        <textarea id="ativacao-chave" rows="4" spellcheck="false" autocomplete="off" placeholder="JARVIS1. …"></textarea>
+        <div class="acoes"><button type="button" id="ativacao-ativar">Ativar</button><button type="button" class="ghost" id="ativacao-reiniciar" hidden>Reiniciar agora</button></div>
+        <p class="nota">A chave é conferida e guardada neste computador, sem internet.</p>
+      </section>
+    </div>
+    <div class="pagina" id="pag-config" hidden>
+    <section class="status" id="estado"><p data-k="olhando">Olhando o que está salvo…</p></section>
+    <form id="form">
+      <section class="bloco">
+        <h2 data-k="contas">Contas</h2>
+        <label for="gemini_api_key" data-k="chave_google">Chave Google</label>
+        <input id="gemini_api_key" name="gemini_api_key" type="password" autocomplete="off" data-ph="ph_google" placeholder="Cole aqui. Se já salvou, o campo vem preenchido.">
+        <label for="vertex_key" data-k="chave_vertex">Chave Vertex (começa com AQ.)</label>
+        <input id="vertex_key" name="vertex_key" type="password" autocomplete="off">
+        <label for="openrouter_key" data-k="chave_openrouter">Chave OpenRouter</label>
+        <input id="openrouter_key" name="openrouter_key" type="password" autocomplete="off">
+        <label for="openai_key" data-k="chave_openai">Chave OpenAI</label>
+        <input id="openai_key" name="openai_key" type="password" autocomplete="off">
+        <label for="anthropic_key" data-k="chave_anthropic">Chave Anthropic</label>
+        <input id="anthropic_key" name="anthropic_key" type="password" autocomplete="off">
+        <label for="eleven_key" data-k="chave_eleven">Chave ElevenLabs</label>
+        <input id="eleven_key" name="eleven_key" type="password" autocomplete="off">
+        <label for="jev_key" data-k="chave_jev">Chave Jev</label>
+        <input id="jev_key" name="jev_key" type="password" autocomplete="off">
+      </section>
+      <section class="bloco">
+        <h2 data-k="pensa">Como ele pensa e fala</h2>
+        <button class="ghost" type="button" id="puxar" data-k="puxar">Puxar modelos das chaves salvas</button>
+        <label for="voz_modelo" data-k="voz_conversa">Voz da conversa</label>
+        <select id="voz_modelo" name="voz_modelo"></select>
+        <label for="eleven_voice" data-k="voz_eleven">Voz ElevenLabs</label>
+        <select id="eleven_voice" name="eleven_voice"></select>
+        <label for="cerebro_modelo" data-k="cerebro">Cérebro</label>
+        <select id="cerebro_modelo" name="cerebro_modelo"></select>
+        <label for="nivel" data-k="nivel">Nível de inteligência</label>
+        <select id="nivel" name="nivel">
+          <option value="leve" data-k="leve">Leve</option>
+          <option value="equilibrado" data-k="equilibrado">Equilibrado</option>
+          <option value="maximo" data-k="maximo">Máximo</option>
+        </select>
+        <label for="voz" data-k="timbre">Timbre da sessão</label>
+        <select id="voz" name="voz">
+          <option>Charon</option><option>Puck</option><option>Kore</option><option>Fenrir</option><option>Aoede</option>
+        </select>
+        <label for="idioma" data-k="idioma_fala">Idioma</label>
+        <select id="idioma" name="idioma">
+          <option value="Portuguese">Português</option>
+          <option value="English">English</option>
+          <option value="Spanish">Español</option>
+          <option value="French">Français</option>
+          <option value="Italian">Italiano</option>
+          <option value="German">Deutsch</option>
+          <option value="Japanese">日本語</option>
+        </select>
+        <p class="nota" data-k="idioma_nota">O texto muda na hora. A voz passa a usar este idioma na próxima abertura.</p>
+      </section>
+      <!--parte:config-celular-->
+      <section class="bloco">
+        <h2 data-k="casa">Casa</h2>
+        <label for="fuso" data-k="fuso">Fuso</label>
+        <input id="fuso" name="fuso" placeholder="America/Sao_Paulo">
+        <label class="check"><input name="wake" type="checkbox"> <span data-k="wake">Dormir até ouvir Hey Jarvis</span></label>
+        <label class="check"><input name="face_lock" type="checkbox"> <span data-k="face">Exigir o rosto depois de cadastrado</span></label>
+        <label class="check"><input name="audio_nuvem" type="checkbox"> <span data-k="audio">Enviar o microfone para a conversa</span></label>
+        <label class="check"><input name="camera" type="checkbox"> <span data-k="camera">Usar a câmera</span></label>
+        <label for="camera_nome">Qual câmera</label>
+        <div class="acoes" style="margin-top:0">
+          <select id="camera_nome" style="flex:1"><option value="">Automática</option></select>
+          <button class="ghost" type="button" id="camera_testar">Testar</button>
+        </div>
+        <p class="nota" id="camera_nota">Troca na hora, inclusive com o holograma ou as mãos ligadas. Pela voz também: "Jarvis, troca a câmera".</p>
+        <img id="camera_foto" alt="Imagem da câmera escolhida" hidden style="width:100%;max-width:420px;border-radius:10px;margin-top:6px">
+        <label class="check"><input name="avisos_sistema" type="checkbox"> <span data-k="avisos_sistema">Avisar por voz quando a máquina apertar</span></label>
+        <label for="aviso_ram" data-k="aviso_ram">Avisar a RAM a partir de (%)</label>
+        <input id="aviso_ram" name="aviso_ram" type="number" min="50" max="100" step="1">
+        <p class="nota" data-k="avisos_nota">O aviso sai uma vez por aperto: só volta depois que o número cair de novo.</p>
+        <!--parte:config-contas-->
+        <!--parte:config-saude-->
+        <label for="feeds" data-k="feeds">Notícias, uma por linha: tema | endereço</label>
+        <textarea id="feeds" name="feeds"></textarea>
+      </section>
+    </form>
+    </div>
+  </main>
+</div>
+<div class="barra" id="barra-salvar" hidden>
+  <button type="submit" form="form" id="salvar" data-k="salvar">Salvar nesta máquina</button>
+</div>
+<script>
+// Onde os trechos da parte paga, em outros <script> depois deste, se encaixam. Na versão grátis, tudo vazio.
+const ENCAIXES = {tem: new Set(), paginas: {}, antesDeIr: null, aoLerAjustes: [], aoSalvarAjustes: [], aoLerConsumo: null, aoLerPlugins: [], aoAbrir: null};
+let TEXTOS = {};
+let lingua = "Portuguese";
+let passosCache = [];
+let ultimoModelos = null;
+let ultimaEscolha = null;
+function tr(k, vars) {
+  const pack = TEXTOS[lingua] || TEXTOS.Portuguese || {};
+  let texto = pack[k] || (TEXTOS.Portuguese && TEXTOS.Portuguese[k]) || "";
+  if (!texto) return "";
+  if (vars) Object.keys(vars).forEach(nome => { texto = texto.replaceAll("{" + nome + "}", vars[nome]); });
+  return texto;
+}
+function aplicar(nome) {
+  if (nome) lingua = nome;
+  const htmlLang = {Portuguese:"pt", English:"en", Spanish:"es", French:"fr", Italian:"it", German:"de", Japanese:"ja"};
+  document.documentElement.lang = htmlLang[lingua] || "pt";
+  document.querySelectorAll("[data-k]").forEach(el => {
+    const valor = tr(el.dataset.k);
+    if (valor) el.textContent = valor;
+  });
+  document.querySelectorAll("[data-ph]").forEach(el => {
+    const valor = tr(el.dataset.ph);
+    if (valor) el.placeholder = valor;
+  });
+  if (passosCache.length) {
+    const falta = passosCache.findIndex(p => !p.ok);
+    document.getElementById("passos").innerHTML = passosCache.map((p, i) =>
+      `<li class="${p.ok ? "ok" : ""}${i === falta ? " agora" : ""}"><span class="n">${p.ok ? "✓" : (i + 1)}</span><span>${tr(p.id) || p.id}</span></li>`).join("");
+  }
+}
+function avisar(titulo, texto, ok) {
+  const aviso = document.getElementById("toast");
+  aviso.hidden = false;
+  aviso.className = ok ? "ok" : "erro";
+  aviso.innerHTML = `<strong>${titulo}</strong><p>${texto}</p>`;
+  clearTimeout(avisar._t);
+  avisar._t = setTimeout(() => { aviso.hidden = true; }, 7000);
+}
+async function mostrarEstado() {
+  const e = await (await fetch("/api/estado")).json();
+  const caixa = document.getElementById("estado");
+  const linhas = [];
+  if (!e.google_salva) linhas.push(tr("google_vazia"));
+  else linhas.push((e.google_teste && e.google_teste.ok ? tr("google_ok") : tr("google_sem")) + ` (${e.google_mascara}).`);
+  if (!e.vertex_salva) linhas.push(tr("vertex_vazia"));
+  else linhas.push(e.vertex_teste && e.vertex_teste.ok ? tr("vertex_ok") : tr("vertex_sem"));
+  if (e.openrouter_salva) linhas.push(e.openrouter_teste && e.openrouter_teste.ok ? tr("or_ok") : tr("or_sem"));
+  if (e.openai_salva) linhas.push(tr("openai_salva"));
+  if (e.jev_salva) linhas.push(tr("jev_ok"));
+  const ok = (e.google_teste && e.google_teste.ok) || (e.vertex_teste && e.vertex_teste.ok);
+  const nivel = tr(e.nivel) || e.nivel;
+  const sel = document.getElementById("idioma");
+  const idiomaNome = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].textContent : e.idioma;
+  caixa.innerHTML = `
+    <p class="${ok ? "bom" : "ruim"}"><strong>${linhas[0] || ""} ${linhas[1] || ""}</strong></p>
+    <p>${linhas.slice(2).join(" ")}</p>
+    <p>${tr("linha_voz", {voz: e.voz, cerebro: e.cerebro})}</p>
+    <p>${tr("linha_idioma", {idioma: idiomaNome, nivel})}</p>`;
+}
+function pintarModelos(d, escolha) {
+  const voz = document.getElementById("voz_modelo");
+  const cerebro = document.getElementById("cerebro_modelo");
+  const eleven = document.getElementById("eleven_voice");
+  const opcoes = (d.voz || []).map(m => `<option value="${m.id}">${m.provedor} · ${m.id}</option>`).join("");
+  voz.innerHTML = opcoes || `<option value="">${tr("nenhum_voz")}</option>`;
+  cerebro.innerHTML = (d.texto || []).map(m => `<option value="${m.id}">${m.provedor} · ${m.id}</option>`).join("")
+    || `<option value="">${tr("nenhum_texto")}</option>`;
+  eleven.innerHTML = `<option value="">${tr("nao_usar")}</option>` + (d.eleven || []).map(m => `<option value="${m.id}">${m.nome || m.id}</option>`).join("");
+  if (escolha && escolha.voz_modelo) voz.value = escolha.voz_modelo;
+  if (escolha && escolha.cerebro_modelo) cerebro.value = escolha.cerebro_modelo;
+  if (escolha && escolha.eleven_voice) eleven.value = escolha.eleven_voice;
+}
+async function puxar(escolha) {
+  const d = await (await fetch("/api/modelos")).json();
+  ultimoModelos = d;
+  ultimaEscolha = escolha || ultimaEscolha;
+  pintarModelos(d, ultimaEscolha);
+  return d;
+}
+async function carregar() {
+  const d = await (await fetch("/api/ajustes")).json();
+  const f = document.getElementById("form");
+  f.gemini_api_key.value = (d.chaves && d.chaves.google) || "";
+  f.vertex_key.value = (d.chaves && d.chaves.vertex) || "";
+  f.openrouter_key.value = (d.chaves && d.chaves.openrouter) || "";
+  f.openai_key.value = (d.chaves && d.chaves.openai) || "";
+  f.anthropic_key.value = (d.chaves && d.chaves.anthropic) || "";
+  f.eleven_key.value = (d.chaves && d.chaves.elevenlabs) || "";
+  f.jev_key.value = (d.chaves && d.chaves.jev) || "";
+  const escolha = d.escolha || {};
+  f.nivel.value = escolha.nivel || "equilibrado";
+  f.idioma.value = d.idioma || "Portuguese";
+  aplicar(f.idioma.value);
+  await puxar(escolha);
+  f.voz.value = d.voz || "Charon";
+  f.fuso.value = d.fuso || "";
+  f.wake.checked = !!d.wake;
+  f.face_lock.checked = !!d.face_lock;
+  f.audio_nuvem.checked = !!(d.privacidade && d.privacidade.audio_nuvem);
+  f.camera.checked = !!(d.privacidade && d.privacidade.camera);
+  carregarCameras();
+  f.avisos_sistema.checked = !(d.avisos && d.avisos.sistema === false);
+  f.aviso_ram.value = (d.avisos && d.avisos.ram) || 99;
+  ENCAIXES.aoLerAjustes.forEach(ler => ler(f, d));
+  f.feeds.value = (d.feeds || []).map(x => x.tema + " | " + x.url).join("\n");
+  passosCache = await (await fetch("/api/passos")).json();
+  aplicar(f.idioma.value);
+  await mostrarEstado();
+}
+document.getElementById("form").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const botao = document.getElementById("salvar");
+  botao.disabled = true;
+  aplicar(document.getElementById("idioma").value);
+  avisar(tr("salvando"), tr("salvando_detalhe"), true);
+  const f = ev.target;
+  const feeds = f.feeds.value.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+    const [tema, url] = l.split("|");
+    return {tema: (tema || "").trim(), url: (url || "").trim()};
+  }).filter(x => x.url);
+  const corpo = {
+    gemini_api_key: f.gemini_api_key.value,
+    chaves: {
+      google: f.gemini_api_key.value,
+      vertex: f.vertex_key.value,
+      openrouter: f.openrouter_key.value,
+      openai: f.openai_key.value,
+      anthropic: f.anthropic_key.value,
+      elevenlabs: f.eleven_key.value,
+      jev: f.jev_key.value
+    },
+    escolha: {
+      voz_modelo: f.voz_modelo.value,
+      cerebro_modelo: f.cerebro_modelo.value,
+      eleven_voice: f.eleven_voice.value,
+      nivel: f.nivel.value
+    },
+    voz: f.voz.value,
+    idioma: f.idioma.value,
+    fuso: f.fuso.value,
+    wake: f.wake.checked,
+    face_lock: f.face_lock.checked,
+    privacidade: {audio_nuvem: f.audio_nuvem.checked, camera: f.camera.checked},
+    avisos: {sistema: f.avisos_sistema.checked, ram: Number(f.aviso_ram.value) || 99},
+    feeds,
+    onboarding_ok: true
+  };
+  ENCAIXES.aoSalvarAjustes.forEach(juntar => juntar(f, corpo));
+  try {
+    const r = await fetch("/api/ajustes", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(corpo)});
+    const d = await r.json();
+    if (!r.ok) {
+      avisar(tr("nao_salvou"), tr("nao_salvou_detalhe"), false);
+      return;
+    }
+    const e = d.estado || {};
+    const partes = [e.google_teste && e.google_teste.ok
+      ? tr("google_respondeu", {mascara: e.google_mascara})
+      : (e.google_teste && e.google_teste.detalhe) || ""];
+    if (e.vertex_teste) partes.push(e.vertex_teste.ok ? tr("vertex_respondeu") : e.vertex_teste.detalhe);
+    if (e.openrouter_teste) partes.push(e.openrouter_teste.ok ? tr("or_respondeu") : e.openrouter_teste.detalhe);
+    const ok = (e.google_teste && e.google_teste.ok) || (e.vertex_teste && e.vertex_teste.ok) || (e.openrouter_teste && e.openrouter_teste.ok);
+    avisar(ok ? tr("salvou_ok") : tr("salvou_parcial"), partes.filter(Boolean).join(" "), ok);
+    await mostrarEstado();
+  } catch (err) {
+    avisar(tr("nao_salvou"), tr("painel_mudo"), false);
+  } finally {
+    botao.disabled = false;
+  }
+};
+// ---- câmera: a escolha vale na hora (não espera o Salvar do formulário)
+const camSel = document.getElementById("camera_nome");
+const camNota = document.getElementById("camera_nota");
+const camFoto = document.getElementById("camera_foto");
+async function carregarCameras() {
+  camNota.textContent = "Procurando as câmeras do Windows…";
+  try {
+    const d = await (await fetch("/api/cameras")).json();
+    camSel.innerHTML = "";
+    const auto = new Option("Automática (a primeira que não seja a do OBS)", "");
+    camSel.add(auto);
+    for (const nome of d.cameras || []) camSel.add(new Option(nome, nome));
+    // A favorita guardada pode ser só um pedaço do nome ("iriun"): marca a que contém.
+    const fav = (d.favorita || "").toLowerCase();
+    const achada = (d.cameras || []).find(n => fav && n.toLowerCase().includes(fav));
+    camSel.value = achada || "";
+    if (fav && !achada) camSel.add(new Option(`${d.favorita} (desconectada)`, d.favorita), 1), camSel.value = d.favorita;
+    camNota.textContent = (d.cameras || []).length
+      ? (d.em_uso ? `Aberta agora: ${d.em_uso}. ` : "") + "Troca na hora, inclusive com o holograma ou as mãos ligadas."
+      : "Nenhuma câmera encontrada no Windows.";
+  } catch (err) {
+    camNota.textContent = "Não consegui listar as câmeras.";
+  }
+}
+camSel.onchange = async () => {
+  camNota.textContent = "Trocando…";
+  camFoto.hidden = true;
+  const d = await (await fetch("/api/camera", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({nome: camSel.value})})).json();
+  if (!d.ok) { camNota.textContent = d.detalhe || "Não consegui trocar."; return; }
+  if (d.favorita) document.querySelector('input[name="camera"]').checked = true;
+  camNota.textContent = `Usando: ${d.em_uso || "nenhuma"}.` + (d.trocou_ao_vivo ? " A câmera aberta já foi trocada." : "") + " Toque em Testar para ver a imagem.";
+};
+document.getElementById("camera_testar").onclick = async () => {
+  camNota.textContent = "Abrindo a câmera para uma foto…";
+  camFoto.hidden = true;
+  const d = await (await fetch("/api/camera/foto")).json();
+  if (!d.ok) { camNota.textContent = d.detalhe || "A câmera não mandou imagem."; return; }
+  camFoto.src = d.foto;
+  camFoto.hidden = false;
+  camNota.textContent = `Imagem de: ${d.nome}.`;
+};
+document.getElementById("enrolar").onclick = async () => {
+  avisar(tr("passos_cam"), tr("camera_aviso"), true);
+  const d = await (await fetch("/api/rosto", {method:"POST"})).json();
+  avisar(d.ok ? tr("rosto_ok") : tr("rosto_nao"), d.mensagem || "", !!d.ok);
+  carregar();
+};
+document.getElementById("puxar").onclick = async () => {
+  avisar(tr("modelos"), tr("modelos_buscando"), true);
+  const d = await puxar(ultimaEscolha);
+  const nVoz = (d.voz || []).length;
+  const nTexto = (d.texto || []).length;
+  avisar(nVoz ? tr("modelos_ok") : tr("modelos_nenhum"), nVoz ? tr("modelos_detalhe", {voz: nVoz, texto: nTexto}) : tr("modelos_vazio"), !!nVoz);
+};
+document.getElementById("idioma").addEventListener("change", () => {
+  aplicar(document.getElementById("idioma").value);
+  if (ultimoModelos) pintarModelos(ultimoModelos, ultimaEscolha);
+  mostrarEstado();
+});
+let memoriaRegistros = [];
+let memoriaEdicao = null;
+let memoriaConfigLida = false;
+async function memoriaPedido(dados) {
+  const r = await fetch('/api/memoria', {method:'POST',headers:{'Content-Type':'application/json','X-Jarvis-Local':'1'},body:JSON.stringify(dados)});
+  const d = await r.json();
+  if (!r.ok || !d.ok) throw new Error(d.erro || 'Não foi possível atualizar a memória.');
+  return d;
+}
+function memoriaLista(registros) {
+  memoriaRegistros = registros;
+  document.getElementById('memoria-registros').innerHTML = registros.length ? registros.map((r,i) => `<article class="bloco"><strong>${esc(r.chave)}</strong><p class="nota">${esc(r.categoria)} · ${r.confirmado ? 'Confirmado' : 'Contexto a verificar'} · ${esc(r.origem)} · ${esc((r.atualizado || '').slice(0,10))} · ${r.buscas || 0} recuperações</p><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(r.valor)}</p><div class="acoes"><button class="ghost" type="button" data-mem-edit="${i}">Corrigir</button><button class="ghost" type="button" data-mem-remove="${i}">Esquecer</button>${JSON.parse(r.fontes || '[]').length ? `<button class="ghost" type="button" data-mem-source="${r.id}">Ver origem</button>` : ''}</div><pre class="leitura" id="memoria-fonte-${r.id}" hidden style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></article>`).join('') : '<p>Nenhuma lembrança encontrada.</p>';
+}
+async function lerMemoria() {
+  try {
+    const r = await fetch('/api/memoria');
+    if (!r.ok) throw new Error('Abra novamente o Jarvis para carregar a nova memória.');
+    const d = await r.json(), c=d.curto, l=d.longo, v=l.vetores;
+    document.getElementById('memoria-camadas').innerHTML = `<section class="bloco"><p class="k">CONTEXTO RÁPIDO</p><h2>${d.contexto.turnos} turnos recentes</h2><p>Até ${d.contexto.tokens_max} tokens estimados, além de lembranças relevantes.</p></section><section class="bloco"><p class="k">CURTO PRAZO</p><h2>${c.ocupacao}% ${c.compactando ? '· Compactando' : ''}</h2><progress max="100" value="${c.ocupacao}" aria-label="Ocupação do curto prazo" style="width:100%;accent-color:var(--acento)"></progress><p>${c.tokens_estimados} / ${c.tokens_max} tokens estimados · ${c.turnos} turnos</p></section><section class="bloco"><p class="k">LONGO PRAZO</p><h2>${l.registros} lembranças</h2><p>${l.compactacoes} compactações · ${l.indexados} vetores</p><p class="nota">FTS5 + EmbeddingGemma 2 · ${esc(v.device || 'dispositivo ainda não carregado')} · ${esc(v.estado)}</p></section>`;
+    document.getElementById('memoria-aviso').textContent = d.aviso || (d.ultima_compactacao ? 'Última compactação: '+d.ultima_compactacao.em+' · '+d.ultima_compactacao.metodo : 'Histórico preservado. A compactação acontece ao preencher o curto prazo.');
+    if (!document.getElementById('memoria-busca').value.trim()) memoriaLista(d.registros || []);
+    if (!memoriaConfigLida) {
+      document.getElementById('memoria-orcamento').value = d.config.orcamento_curto;
+      document.getElementById('memoria-device').value = d.config.device;
+      memoriaConfigLida = true;
+    }
+  } catch(e) { document.getElementById('memoria-aviso').textContent = e.message; }
+}
+document.getElementById('memoria-buscar').onclick = async () => {
+  try {
+    const r = await fetch('/api/memoria?acao=buscar&limite=20&query='+encodeURIComponent(document.getElementById('memoria-busca').value));
+    const d = await r.json(); if (!r.ok) throw new Error(d.erro);
+    memoriaLista(d.resultados || []);
+  } catch(e) { document.getElementById('memoria-aviso').textContent=e.message; }
+};
+document.getElementById('memoria-busca').addEventListener('keydown', e => {if(e.key==='Enter') document.getElementById('memoria-buscar').click();});
+document.getElementById('memoria-todos').onclick = () => {document.getElementById('memoria-busca').value='';lerMemoria();};
+document.getElementById('memoria-nova').onclick = () => {
+  memoriaEdicao=null;
+  for (const id of ['memoria-chave','memoria-valor']) document.getElementById(id).value='';
+  document.getElementById('memoria-chave').disabled=false;
+  document.getElementById('memoria-categoria').disabled=false;
+  document.getElementById('memoria-editor-titulo').textContent='Adicionar lembrança';
+  document.getElementById('memoria-editor-aviso').textContent='';
+};
+document.getElementById('memoria-registros').onclick = async e => {
+  const btn=e.target.closest('button'); if(!btn) return;
+  if(btn.dataset.memEdit !== undefined) {
+    const row=memoriaRegistros[Number(btn.dataset.memEdit)]; memoriaEdicao=row;
+    document.getElementById('memoria-chave').value=row.chave;
+    document.getElementById('memoria-chave').disabled=true;
+    document.getElementById('memoria-categoria').value=row.categoria;
+    document.getElementById('memoria-categoria').disabled=true;
+    document.getElementById('memoria-valor').value=row.valor;
+    document.getElementById('memoria-editor-titulo').textContent='Corrigir lembrança';
+    document.getElementById('memoria-editor-titulo').scrollIntoView({behavior:'smooth',block:'center'});
+  } else if(btn.dataset.memRemove !== undefined) {
+    const row=memoriaRegistros[Number(btn.dataset.memRemove)];
+    try {await memoriaPedido({acao:'esquecer',categoria:row.categoria,chave:row.chave,versao:row.versao});await lerMemoria(); if(document.getElementById('memoria-busca').value) document.getElementById('memoria-buscar').click();}
+    catch(error){document.getElementById('memoria-aviso').textContent=error.message;}
+  } else if(btn.dataset.memSource) {
+    const pre=document.getElementById('memoria-fonte-'+btn.dataset.memSource);pre.hidden=!pre.hidden;
+    if(!pre.hidden) {const r=await fetch('/api/memoria?acao=fontes&id='+btn.dataset.memSource);const d=await r.json();pre.textContent=(d.fontes || []).map(t=>'['+t.id+'] '+t.role+' · '+t.canal+'\n'+t.content).join('\n\n');}
+  }
+};
+document.getElementById('memoria-salvar').onclick = async () => {
+  const aviso=document.getElementById('memoria-editor-aviso');
+  try {
+    await memoriaPedido({acao:'salvar',categoria:document.getElementById('memoria-categoria').value,chave:document.getElementById('memoria-chave').value,valor:document.getElementById('memoria-valor').value,...(memoriaEdicao ? {versao:memoriaEdicao.versao} : {})});
+    document.getElementById('memoria-nova').click();aviso.textContent='Lembrança salva. A busca semântica será atualizada em segundo plano.';await lerMemoria();
+  } catch(e) {aviso.textContent=e.message;}
+};
+document.getElementById('memoria-configurar').onclick = async () => {
+  try {await memoriaPedido({acao:'configurar',config:{orcamento_curto:Number(document.getElementById('memoria-orcamento').value),device:document.getElementById('memoria-device').value}});document.getElementById('memoria-config-aviso').textContent='Configuração aplicada.';await lerMemoria();}
+  catch(e){document.getElementById('memoria-config-aviso').textContent=e.message;}
+};
+document.getElementById('memoria-compactar').onclick = async () => {
+  try {await memoriaPedido({acao:'compactar'});document.getElementById('memoria-config-aviso').textContent='Compactação solicitada. Os últimos turnos serão mantidos.';await lerMemoria();}
+  catch(e){document.getElementById('memoria-config-aviso').textContent=e.message;}
+};
+// Cada linha: frase de exemplo, o que acontece, o pedido que o botão Abrir envia (quando é um painel) e em que versão
+// aparece: "completa", "google" (com a conta Google) ou "gratis" (só nela). Sem nada, em todas.
+const COMANDOS = [
+  ["Documentos", [
+    ["Resume o PDF que está na área de trabalho", "Lê PDF, Word, planilha, foto e áudio e responde sobre o conteúdo.", null, "gratis"],
+    ["Acha o contrato do João nos meus documentos", "Procura o arquivo pelo nome e abre.", null, "gratis"],
+    ["Acha aquele documento que fala de reajuste de aluguel", "Procura nos seus arquivos pelo assunto, mesmo sem você lembrar o nome.", {tipo: "arquivos", consulta: "reajuste de aluguel"}, "completa"],
+    ["Qual o prazo de entrega no contrato?", "Responde com o trecho do documento e mostra de onde tirou.", {tipo: "resposta", consulta: "Qual o prazo de entrega no contrato?"}, "completa"],
+    ["Destaca esse trecho", "Marca na tela a parte do documento que está aberta.", null, "completa"],
+    ["Analisa a planilha de vendas que está na área de trabalho", "Lê o arquivo e monta um painel com números e gráficos.", null, "completa"],
+    ["Cria um PDF com o resumo dessa conversa", "Gera PDF, Word, Excel ou PowerPoint e diz onde salvou.", null, "completa"],
+  ]],
+  ["Vídeos", [
+    ["Em que parte do vídeo eu falo de orçamento?", "Acha a fala nos vídeos das suas pastas e abre no segundo certo.", null, "completa"],
+    ["Nesse vídeo, onde ele fala de preço?", "Procura só no vídeo que está tocando ou aberto no YouTube.", null, "completa"],
+    ["Mostra os momentos em que eu falo de cliente", "Abre a lista de momentos; clique em um para tocar.", {tipo: "videos", consulta: "cliente"}, "completa"],
+    ["Pausa · Continua", "Para e retoma o vídeo. Pausado, o microfone volta a ouvir."],
+    ["Avança 30 segundos · Volta um pouco · Vai para o minuto 2", "Pula dentro do vídeo que está na tela."],
+    ["Liga o som · Tira o som · Fecha o vídeo", "O vídeo sempre começa sem som."],
+    ["Toca o trailer de Duna", "Procura no YouTube e passa na tela do Jarvis."],
+    ["Resume esse vídeo do YouTube", "Conta o que o vídeo diz sem você assistir."],
+  ]],
+  ["Modos de trabalho", [
+    ["Salva isso como modo edição", "Guarda os programas abertos e a posição de cada janela.", null, "completa"],
+    ["Modo edição", "Reabre os programas e põe cada janela no lugar guardado.", null, "completa"],
+    ["Desfaz o modo", "Volta as janelas para onde estavam antes.", null, "completa"],
+    ["Quais modos eu tenho?", "Lista os modos salvos.", null, "completa"],
+    ["Apaga o modo edição", "Remove um modo salvo.", null, "completa"],
+  ]],
+  ["Dia a dia", [
+    ["Mostra minha agenda", "Abre os compromissos; precisa da conta Google ligada em Plugins.", {tipo: "agenda"}, "google"],
+    ["Abre meus e-mails", "Mostra a caixa de entrada; precisa da conta Google ligada em Plugins.", {tipo: "email"}, "google"],
+    ["Me dá o briefing do dia", "Agenda, e-mail, notícias e clima em uma tela.", {tipo: "briefing"}, "completa"],
+    ["Me dá o resumo do dia", "Conta as notícias dos seus assuntos e o tempo.", null, "gratis"],
+    ["Quais as notícias de tecnologia?", "Abre as matérias do tema para ler.", {tipo: "noticias", tema: "tecnologia"}],
+    ["Pesquisa preço de câmera mirrorless", "Busca na internet e mostra as fontes.", {tipo: "pesquisa", consulta: "preço de câmera mirrorless"}],
+    ["Como está o tempo em São Paulo?", "Diz a previsão."],
+    ["Me lembra às 15h de ligar para o cliente", "Cria um lembrete no horário."],
+    ["Abre a aula nova · Quais aulas eu ainda não vi?", "Abre a área de membros já com você dentro.", null, "completa"],
+    ["Manda mensagem no WhatsApp para a Ana: chego em 10 minutos", "Escreve e envia pelo aplicativo.", null, "completa"],
+  ]],
+  ["Na tela", [
+    ["Reagenda esse compromisso para amanhã às 10", "“Esse” é o item selecionado no painel aberto.", null, "google"],
+    ["Acrescenta um gráfico", "Muda o painel que já está na tela.", null, "completa"],
+    ["Transforma em rascunho", "Vira o conteúdo do painel em um rascunho de e-mail.", null, "completa"],
+    ["O que tem na minha tela?", "Olha a tela e responde sobre o que está nela."],
+  ]],
+  ["Computador", [
+    ["Abre o Premiere", "Abre qualquer programa instalado."],
+    ["Aumenta o volume · Diminui o brilho", "Ajustes rápidos do Windows."],
+    ["Tira um print", "Salva uma captura da tela."],
+    ["Como está a máquina?", "Mostra processador, memória, placa de vídeo e disco.", {tipo: "monitor"}],
+    ["Quanto gastei de IA?", "Mostra tokens e custo por ferramenta.", {tipo: "consumo"}, "completa"],
+    ["Quais os maiores arquivos da pasta Downloads?", "Lista, move, copia e renomeia arquivos."],
+    ["Organiza a área de trabalho", "Separa os arquivos em pastas por tipo."],
+    ["Desfaz", "Reverte a última alteração que o Jarvis fez em arquivo ou ajuste."],
+  ]],
+  ["Memória", [
+    ["Lembra que eu prefiro respostas curtas", "Guarda a informação para as próximas conversas."],
+    ["O que você sabe sobre mim?", "Conta o que está guardado; dá para corrigir na página Memória."],
+    ["Anota no caderno: ideia de vídeo sobre bastidores", "Cria ou completa uma nota no Obsidian.", null, "completa"],
+    ["Pode desligar", "Fecha o Jarvis."],
+  ]],
+];
+let grupoComandos = "";
+const naVersao = ([, , , versao]) => !versao || (versao === "gratis" ? !ENCAIXES.tem.has("completa") : ENCAIXES.tem.has(versao));
+function pintarComandos() {
+  const busca = document.getElementById("comandos-busca").value.trim().toLowerCase();
+  const simples = t => t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  document.getElementById("comandos-grupos").innerHTML = ["", ...COMANDOS.filter(g => g[1].some(naVersao)).map(g => g[0])].map(g =>
+    `<button type="button" class="ghost${g === grupoComandos ? " ativo" : ""}" data-grupo="${g}">${g || "Todos"}</button>`).join("");
+  const blocos = COMANDOS.map(([grupo, linhas], gi) => {
+    if (grupoComandos && grupo !== grupoComandos) return "";
+    const achadas = linhas.map((l, li) => [l, li]).filter(([l]) => naVersao(l) && (!busca || simples(grupo + " " + l[0] + " " + l[1]).includes(simples(busca))));
+    if (!achadas.length) return "";
+    return `<section class="bloco"><h2>${grupo}</h2>` + achadas.map(([l, li]) =>
+      `<div class="comando"><div><strong>“${l[0]}”</strong><span>${l[1]}</span></div>${l[2] && ENCAIXES.tem.has("completa") ? `<button type="button" class="ghost" data-comando="${gi}.${li}">Abrir</button>` : ""}</div>`).join("") + "</section>";
+  }).join("");
+  document.getElementById("comandos-lista").innerHTML = blocos || '<section class="bloco"><p class="nota">Nenhum exemplo com essa palavra. Peça mesmo assim: a lista não cobre tudo o que o Jarvis faz.</p></section>';
+}
+document.getElementById("comandos-busca").oninput = pintarComandos;
+document.getElementById("comandos-grupos").onclick = ev => {
+  const botao = ev.target.closest("button[data-grupo]");
+  if (!botao) return;
+  grupoComandos = botao.dataset.grupo;
+  pintarComandos();
+};
+document.getElementById("comandos-lista").onclick = async ev => {
+  const botao = ev.target.closest("button[data-comando]");
+  if (!botao) return;
+  const [gi, li] = botao.dataset.comando.split(".").map(Number);
+  const [frase, , pedido] = COMANDOS[gi][1][li];
+  botao.disabled = true;
+  try {
+    const r = await fetch("/api/paineis", {method: "POST", headers: {"Content-Type": "application/json", "X-Jarvis-Local": "1"},
+      body: JSON.stringify({acao: "abrir", ...pedido})});
+    const d = await r.json();
+    const ok = r.ok && d.ok === true;
+    avisar(ok ? "Painel aberto" : "Não abriu", ok ? `É o que acontece ao dizer “${frase}”.` : (d.detalhe || d.erro || "O Jarvis não confirmou a abertura."), ok);
+  } catch (e) { avisar("Não abriu", "O Jarvis não respondeu.", false); }
+  botao.disabled = false;
+};
+let paginaAtual = "briefing";
+let relogio = 0;
+function irPara(nome) {
+  if (nome === "hermes" || nome === "lkm2") nome = "plugins";
+  if (ENCAIXES.antesDeIr && ENCAIXES.antesDeIr(nome)) return;
+  if (!document.getElementById("pag-" + nome)) nome = "briefing";
+  paginaAtual = nome;
+  document.querySelectorAll(".pagina").forEach(el => { el.hidden = el.id !== "pag-" + nome; });
+  document.querySelectorAll("button.atalho").forEach(el => el.classList.toggle("ativo", el.dataset.pag === nome));
+  const itemMenu = document.querySelector(`button.atalho[data-pag="${nome}"]`);
+  if (itemMenu) {
+    document.getElementById("cabeca-titulo").textContent = itemMenu.querySelector("span:not(.ic)")?.textContent || "";
+    document.getElementById("cabeca-sub").textContent = itemMenu.querySelector("small")?.textContent || "";
+    document.getElementById("cabeca-icone").setAttribute("href", "/estilo/icones.svg#i-" + (itemMenu.dataset.icone || "ajustes"));
+  }
+  document.getElementById("barra-salvar").hidden = nome !== "config";
+  clearInterval(relogio);
+  if (nome === "chat" || nome === "logs") {
+    lerDiario();
+    relogio = setInterval(lerDiario, 3000);
+  } else if (nome === "briefing") {
+    pintarVisao();
+  } else if (nome === "comandos") {
+    pintarComandos();
+  } else if (nome === "perfil") {
+    lerPerfil();
+  } else if (nome === "memoria") {
+    lerMemoria();
+    relogio = setInterval(lerMemoria, 5000);
+  } else if (nome === "fontes") {
+    fetch("/api/fontes").then(r => r.json()).then(d => {
+      document.getElementById("fontes").textContent = [
+        ["agenda", "Agenda: " + (d.agenda ? "ligada" : "vazia")],
+        ["email", "E-mail: " + (d.email ? "ligado" : "vazio")],
+        ["feeds", "Feeds: " + (d.feeds || 0)],
+        ["oura", "Oura: " + (d.oura ? "ligado" : "vazio")],
+        ["strava", "Strava: " + (d.strava ? "ligado" : "vazio")]
+      ].filter(([fonte]) => fonte in d).map(([, linha]) => linha).join("\n");
+    });
+  } else if (nome === "monitor") {
+    lerMonitor();
+    relogio = setInterval(lerMonitor, 4000);
+  } else if (nome === "tokens") {
+    lerTokens();
+    relogio = setInterval(lerTokens, 5000);
+  } else if (nome === "ativacao") {
+    lerAtivacao();
+  } else if (ENCAIXES.paginas[nome]) {
+    ENCAIXES.paginas[nome](nome);
+  }
+}
+
+function esc(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+}
+function partirAgenda(linha) {
+  const partes = String(linha || "").split("  ");
+  if (partes.length > 1) return {hora: partes[0].trim(), nome: partes.slice(1).join("  ").trim()};
+  return {hora: "", nome: String(linha || "")};
+}
+async function pintarVisao() {
+  const caixa = document.getElementById("visao");
+  if (!caixa) return;
+  let d = {};
+  try { d = await (await fetch("/api/visao")).json(); } catch (e) { d = {}; }
+  const clima = d.clima || {};
+  const agenda = d.agenda || [];
+  const emails = d.email || [];
+  const news = d.noticias || [];
+  const temp = clima.atual != null
+    ? Number(clima.atual).toFixed(0) + "°"
+    : (clima.minima != null ? Number(clima.minima).toFixed(0) + "° – " + Number(clima.maxima).toFixed(0) + "°" : "—");
+  const prox = partirAgenda(agenda[0] || "");
+  const urgente = emails.find(m => /^ação:|^acao:/i.test(m)) || emails[0] || "";
+  const limpo = urgente.includes(":") ? urgente.split(":").slice(1).join(":").trim() : urgente;
+  caixa.innerHTML = `
+    <article class="peca">
+      <div class="topo"><span class="selo"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-sol"/></svg></span><p class="k">Clima</p><span class="lado">${esc(clima.cidade || "local")}</span></div>
+      <p class="v">${esc(temp)}</p>
+      <p class="s">${clima.chuva != null ? Number(clima.chuva).toFixed(0) + "% de chance de chuva" : "Sem leitura agora"}</p>
+      <div class="pills">
+        <span>${clima.minima != null ? "mín " + Number(clima.minima).toFixed(0) + "°" : "mín —"}</span>
+        <span>${clima.maxima != null ? "máx " + Number(clima.maxima).toFixed(0) + "°" : "máx —"}</span>
+      </div>
+    </article>
+    ${d.agenda_status ? `<article class="peca">
+      <div class="topo"><span class="selo"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-agenda"/></svg></span><p class="k">Próximo compromisso</p></div>
+      <p class="v medio">${esc(prox.nome || (d.agenda_status === "conectada" ? "Agenda livre" : d.agenda_status === "nao_configurada" ? "Não conectada" : "Agenda indisponível"))}</p>
+      <p class="hora">${esc(prox.hora || "—")}</p>
+    </article>` : ""}
+    <article class="peca">
+      <div class="topo"><span class="selo"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-noticias"/></svg></span><p class="k">${esc((news[0] && news[0].tema) || "Radar")}</p><span class="lado">${esc((news[0] && news[0].fonte) || "")}</span></div>
+      <p class="v medio">${esc((news[0] && news[0].titulo) || "Sem matérias no momento")}</p>
+    </article>
+    <article class="peca">
+      <div class="topo"><span class="selo"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-chuva"/></svg></span><p class="k">Previsão de hoje</p><span class="lado">${esc(clima.cidade || "")}</span></div>
+      <p class="v">${clima.minima != null ? Number(clima.minima).toFixed(0) + "° – " + Number(clima.maxima).toFixed(0) + "°" : "—"}</p>
+      <p class="s">${clima.chuva != null ? Number(clima.chuva).toFixed(0) + "% de chance de chuva" : ""}</p>
+    </article>
+    ${d.email_status ? `<article class="peca larga mail">
+      <div class="topo"><span class="selo"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-email"/></svg></span><p class="k">Triagem inteligente</p><span class="lado">${emails.length || 0}</span></div>
+      <p class="v medio">Caixa de entrada</p>
+      <p class="s">${emails.length ? "Mensagens classificadas por prioridade." : d.email_status === "conectada" ? "Sem mensagens não lidas." : d.email_status === "nao_configurada" ? "E-mail não conectado." : "E-mail indisponível."}</p>
+      <div class="alerta">
+        <p class="mag">${urgente ? (/^ação:|^acao:/i.test(urgente) ? "Requer atenção" : "Informativo") : "Fonte"}</p>
+        <p class="s">${esc(limpo || (d.email_status === "conectada" ? "Nenhuma mensagem não lida." : "Conecte sua conta nos ajustes para consultar mensagens reais."))}</p>
+      </div>
+    </article>` : ""}`;
+}
+function pintarAtivacao(d) {
+  const estado = document.getElementById("ativacao-estado");
+  estado.textContent = (d.nome ? d.nome + ". " : "") + d.detalhe;
+  estado.className = d.completo ? "bom" : "";
+  document.getElementById("ativacao-reiniciar").hidden = !d.reiniciar;
+}
+async function lerAtivacao() {
+  try { pintarAtivacao(await (await fetch("/api/licenca")).json()); }
+  catch (e) { document.getElementById("ativacao-estado").textContent = "O painel não respondeu."; }
+}
+document.getElementById("ativacao-ativar").onclick = async () => {
+  const campo = document.getElementById("ativacao-chave");
+  if (!campo.value.trim()) { avisar("Faltou a chave", "Cole a chave que você recebeu.", false); return; }
+  try {
+    const d = await (await fetch("/api/licenca", {method: "POST", headers: {"Content-Type": "application/json", "X-Jarvis-Local": "1"}, body: JSON.stringify({chave: campo.value})})).json();
+    avisar(d.ok ? "Chave aceita" : "Não ativou", esc(d.detalhe), d.ok);
+    if (d.ok) { campo.value = ""; pintarAtivacao(d); }
+  } catch (e) { avisar("Não ativou", "O painel não respondeu.", false); }
+};
+document.getElementById("ativacao-reiniciar").onclick = async () => {
+  avisar("Reiniciando", "O Jarvis vai fechar e abrir de novo.", true);
+  await fetch("/api/lkm2/reiniciar", {method: "POST"});
+};
+document.getElementById("ir-config").onclick = () => irPara("config");
+function dinheiro(v) { return "US$ " + Number(v || 0).toFixed(4); }
+function milhar(v) { return Number(v || 0).toLocaleString("pt-BR"); }
+async function lerTokens() {
+  const d = await (await fetch("/api/tokens")).json();
+  const hoje = d.hoje || {};
+  document.getElementById("tokens-totais").innerHTML = [
+    `<div><span>${tr("tok_custo_total")}</span><strong>${dinheiro(d.custo)}</strong><small>${tr("tok_desde", {dia: d.inicio || ""})}</small></div>`,
+    `<div><span>${tr("tok_hoje")}</span><strong>${dinheiro(hoje.custo)}</strong><small>${milhar(hoje.tokens)} tokens</small></div>`,
+    `<div><span>${tr("tok_tokens")}</span><strong>${milhar(d.tokens)}</strong><small>${milhar(d.chamadas)} ${tr("tok_chamadas")}</small></div>`
+  ].join("");
+  const teto = Math.max(...(d.ferramentas || []).map(f => f.custo), 0.000001);
+  document.getElementById("tokens-lista").innerHTML = (d.ferramentas || []).map(f => `
+    <div class="medidor">
+      <header><span>${f.rotulo}</span><strong>${dinheiro(f.custo)}</strong></header>
+      <div class="barra"><i style="width:${Math.max(2, f.custo / teto * 100).toFixed(1)}%"></i></div>
+      <small>${milhar(f.tokens)} tokens · ${tr("tok_texto")} ${milhar(f.texto_in)}/${milhar(f.texto_out)} · ${tr("tok_audio")} ${milhar(f.audio_in)}/${milhar(f.audio_out)}${f.cache_in ? " · cache " + milhar(f.cache_in) : ""}${f.raciocinio ? " · raciocínio " + milhar(f.raciocinio) : ""}${f.tentativas ? " · " + f.tentativas + " nova(s) tentativa(s)" : ""} · ${f.estimado ? "custo estimado pela tabela da categoria" : "custo por modelo e tarifa"}</small>
+    </div>`).join("");
+  if (ENCAIXES.aoLerConsumo) ENCAIXES.aoLerConsumo();
+}
+document.getElementById("tokens-zerar").onclick = async () => {
+  await fetch("/api/tokens/zerar", {method: "POST"});
+  lerTokens();
+  avisar(tr("zerado"), "", true);
+};
+async function lerDiario() {
+  const linhas = await (await fetch("/api/diario")).json();
+  const texto = linhas.map(l => l.hora + "  " + l.texto).join("\n");
+  if (paginaAtual === "chat") {
+    document.getElementById("chat").textContent = linhas.filter(l => /^(You:|SYS:)/i.test(l.texto) || l.texto.includes(":")).map(l => l.hora + "  " + l.texto).join("\n");
+  }
+  if (paginaAtual === "logs") document.getElementById("logs").textContent = texto;
+}
+async function lerMonitor() {
+  const d = await (await fetch("/api/monitor")).json();
+  document.getElementById("aneis").innerHTML = (d.aneis || []).map(a => {
+    const p = Math.max(0, Math.min(100, Number(a.pct) || 0));
+    return `<div class="anel"><div class="aro" style="--p:${p.toFixed(1)}"><strong>${esc(a.texto)}</strong></div><span>${esc(a.nome)}</span></div>`;
+  }).join("") || `<p class="leitura">${tr("hw_off")}</p>`;
+}
+const menuAberto = () => document.querySelector(".mark nav:not([hidden])");
+document.getElementById("menu-busca").addEventListener("input", (ev) => {
+  const q = ev.target.value.trim().toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+  let grupo = null, visiveis = 0;
+  const fechar = () => { if (grupo) grupo.hidden = q && !visiveis; };
+  Array.from(menuAberto().children).forEach(el => {
+    if (el.classList.contains("grupo")) { fechar(); grupo = el; visiveis = 0; return; }
+    const texto = el.textContent.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+    el.hidden = q && !texto.includes(q);
+    if (!el.hidden) visiveis++;
+  });
+  fechar();
+});
+document.getElementById("menu-busca").addEventListener("keydown", (ev) => {
+  if (ev.key !== "Enter") return;
+  const primeiro = menuAberto().querySelector("button.atalho:not([hidden])");
+  if (primeiro) irPara(primeiro.dataset.pag);
+});
+document.getElementById("menu").addEventListener("click", (ev) => {
+  const botao = ev.target.closest("button.atalho");
+  if (botao) irPara(botao.dataset.pag);
+});
+document.getElementById("cheio").onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+  else document.exitFullscreen();
+};
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape" && document.fullscreenElement) document.exitFullscreen();
+});
+document.getElementById("abrir-estacoes").onclick = () => fetch("/api/estacoes", {method: "POST"});
+async function lerPerfil() {
+  try {
+    const r = await fetch("/api/perfil");
+    if (!r.ok) throw new Error();
+    const d = await r.json();
+    const respostas = d.respostas || {};
+    for (const k of ["assuntos", "evitar", "apresentacao"])
+      document.getElementById("perfil-" + k).value = respostas[k]?.valor || (k === "apresentacao" ? "abrir" : "");
+    document.getElementById("perfil-aprendido").textContent = (d.assuntos || []).length
+      ? "No seu radar: " + d.assuntos.join(", ") + ". Feedback registrado: " + d.feedback_registrado
+      : "Ainda estou aprendendo seus interesses. Você pode responder agora ou ao longo das conversas.";
+  } catch (e) { document.getElementById("perfil-aviso").textContent = "Não foi possível carregar o perfil."; }
+}
+document.getElementById("perfil-salvar").onclick = async () => {
+  const dados = {};
+  for (const k of ["assuntos", "evitar", "apresentacao"]) dados[k] = document.getElementById("perfil-" + k).value.trim();
+  try {
+    const r = await fetch("/api/perfil", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(dados)});
+    if (!r.ok) throw new Error();
+    document.getElementById("perfil-aviso").textContent = "Perfil salvo. Vou usar suas preferências nas próximas leituras.";
+    await lerPerfil();
+  } catch (e) { document.getElementById("perfil-aviso").textContent = "Não foi possível salvar. Tente novamente."; }
+};
+document.addEventListener("DOMContentLoaded", async () => {
+  try { TEXTOS = await (await fetch("/api/textos")).json(); } catch (e) { TEXTOS = {}; }
+  carregar();
+  const abriu = ENCAIXES.aoAbrir && await ENCAIXES.aoAbrir();
+  const pagina = (location.hash || "").replace("#", "");
+  if (pagina) irPara(pagina);
+  else if (!abriu) pintarVisao();
+});
+</script>
+<!--parte:scripts-->
+</body>
+</html>

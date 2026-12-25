@@ -1,0 +1,14 @@
+# Documentos: instalar no .venv deste aplicativo (Python 3.12).
+pypdf==6.19.0
+reportlab==4.5.1
+python-docx>=1.2,<2
+openpyxl>=3.1,<4
+python-pptx>=1,<2
+pdfplumber>=0.11,<1
+pypdfium2>=4,<6
+pygount>=3,<4
+# Modo reunião: ouve o som que sai do PC (o outro lado da chamada) pelo WASAPI loopback.
+pyaudiowpatch>=0.2.12; sys_platform == "win32"
+# Modo de aprendizado: grava e repete mouse e teclado.
+pynput>=1.8,<2
+# Pesquisa: ddgs é instalado no target dados/lkm2/python-backends com o Python do Hermes.
