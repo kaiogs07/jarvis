@@ -362,6 +362,11 @@ def _mesmo_item(um: Path, outro: Path) -> bool:
     return travas.partes(um) == travas.partes(outro) and travas.identidade(um) == travas.identidade(outro)
 
 
+def _igualzinho(um: Path, outro: Path) -> bool:
+    """O mesmo lugar e o mesmo nome, letra por letra: no Windows, só o == do Path acha que foto.JPG e foto.jpg são iguais."""
+    return um == outro and um.name == outro.name
+
+
 def _levar(de: Path, para: Path) -> None:
     """Muda de lugar ou de nome sem passar por cima de nada."""
     with _troca:
@@ -726,7 +731,7 @@ def _renomear(p: dict) -> dict:
     if novo in (".", "..") or re.search(r"[/\\\0]", novo) or (plataforma.WINDOWS and ":" in novo):
         raise Recusa("O nome novo é só o nome, sem pasta. Para mudar de lugar, use move.")
     final = alvo.with_name(novo)
-    if final == alvo:
+    if _igualzinho(final, alvo):
         return feito(f"{alvo.name} já se chama assim.", arquivo=str(alvo))
     _exigir_destino(final)
     _levar(alvo, final)
@@ -752,7 +757,7 @@ def _lugar_final(p: dict, nome: str) -> Path:
 def _mover(p: dict) -> dict:
     alvo = _para_tirar_do_lugar(p, "Diga o que devo mover.")
     final = _lugar_final(p, alvo.name)
-    if final == alvo:
+    if _igualzinho(final, alvo):
         raise Recusa(f"{alvo.name} já está na {travas.onde(alvo.parent)}.")
     if alvo.is_dir() and not alvo.is_symlink() and travas.dentro(final, alvo) and not _mesmo_item(alvo, final):
         raise Recusa("Não dá para mover uma pasta para dentro dela mesma.")

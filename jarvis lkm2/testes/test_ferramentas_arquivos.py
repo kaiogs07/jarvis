@@ -11,7 +11,7 @@ import threading
 import time
 import types
 import unittest
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -886,6 +886,13 @@ class MoverCopiarRenomear(Base):
         self.assertEqual(os.listdir(self.mesa), ["foto.jpg"])
         self.assertTrue(self.voltar()["ok"])
         self.assertEqual(os.listdir(self.mesa), ["foto.JPG"])
+
+    def test_no_windows_so_as_maiusculas_tambem_e_outro_nome(self):
+        um, outro = PureWindowsPath("C:/x/foto.JPG"), PureWindowsPath("C:/x/foto.jpg")
+        self.assertEqual(um, outro)                      # é assim que o Windows compara, e por isso o == não serve
+        self.assertFalse(arquivos._igualzinho(um, outro))
+        self.assertTrue(arquivos._igualzinho(um, PureWindowsPath("C:/x/foto.JPG")))
+        self.assertTrue(arquivos._igualzinho(um, PureWindowsPath("c:/X/foto.JPG")))      # a pasta é a mesma
 
     def test_nome_que_o_modelo_disse_com_outras_maiusculas(self):
         (self.mesa / "Foto.JPG").write_text("a")
