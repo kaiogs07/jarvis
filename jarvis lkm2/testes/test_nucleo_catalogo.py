@@ -54,6 +54,22 @@ class Catalogo(unittest.TestCase):
             if not registro.tem(nome.removeprefix("is ")):
                 self.assertNotIn(nome, todas)
 
+    def test_sem_o_laboratorio_ninguem_fala_dele(self):
+        """É assim na versão de quem compra: a parte paga sem a casa e sem o Versailles."""
+        def sem_laboratorio(nome):
+            return None if nome.partition(".")[0] in ("casa", "casa_holo", "versailles") else parte(nome)
+
+        with mock.patch("jarvis.parte", sem_laboratorio):
+            registro = self.montar()
+            textos = [json.dumps(registro.declaracoes(), ensure_ascii=False)]
+            if paga := parte("voz.instrucao_paga"):
+                self.addCleanup(importlib.reload, paga)
+                textos += importlib.reload(paga).TRECHOS.values()
+        self.assertFalse(registro.tem("versailles") or registro.tem("casa"))
+        for texto in textos:
+            self.assertNotIn("versailles", texto.lower())
+            self.assertNotIn("casa acao", texto)
+
     def test_modulo_quebrado_nao_leva_os_outros(self):
         import jarvis.ferramentas as pacote
         with mock.patch.dict(sys.modules, {"jarvis.ferramentas.clima": None}), mock.patch.dict(vars(pacote)):

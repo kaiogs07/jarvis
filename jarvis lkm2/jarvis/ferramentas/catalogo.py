@@ -106,10 +106,14 @@ _CITAM = (
     ("ferramentas.controle_pc", "; mouse, key combinations and finding things on screen are computer_control", ""),
     ("ferramentas.controle_pc", "; clicking and typing are computer_control", ""),
     ("casa", "; the TV is casa", ""),
+    ("casa", ", casa (the user's own home: rooms with the air conditioner and the TV, controlled by the hand; "
+             "same as casa acao=holograma)", ""),
+    ("versailles", "; a task with several steps inside a Mac program is versailles", ""),
     ("mente.ferramentas", " A report made in several steps, with sources, is pesquisar.", ""),
     ("videos", ", a song is musica, and finding the point of a video where something is said is videos.", ", and a song is musica."),
 )
-_CORTES = [(trecho, fica) for modulo, trecho, fica in _CITAM if not parte(modulo)]
+_SO_NO_MAC = {"versailles"}
+_CORTES = [(trecho, fica) for modulo, trecho, fica in _CITAM if not parte(modulo) or modulo in _SO_NO_MAC and not MAC]
 
 
 def _descricao(m) -> str:
@@ -134,9 +138,9 @@ def _do_computador(nome: str, modulo: str) -> Ferramenta | None:
 
 def _do_jarvis(nome: str, modulo: str) -> Ferramenta | None:
     m = parte(modulo)
-    if m is None or nome == "versailles" and not MAC:
+    if m is None or modulo in _SO_NO_MAC and not MAC:
         return None
-    return Ferramenta(nome, m.DESCRICAO, m.SCHEMA, m.ferramenta, origem="jarvis/" + modulo.partition(".")[0])
+    return Ferramenta(nome, _descricao(m), m.SCHEMA, m.ferramenta, origem="jarvis/" + modulo.partition(".")[0])
 
 
 _da_mente = parte("mente.ferramentas")
