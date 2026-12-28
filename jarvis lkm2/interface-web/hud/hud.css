@@ -639,14 +639,9 @@ textarea,
 }
 .moldura .giro {
   transform-origin: 50% 50%;
-  animation: v-girar 160s linear infinite;
-}
-:root[data-visual="desligado"] .moldura .giro {
-  animation-play-state: paused;
 }
 .moldura .giro-lento {
   transform-origin: 50% 50%;
-  animation: v-girar 300s linear infinite reverse;
 }
 .leitura-lado {
   position: absolute;

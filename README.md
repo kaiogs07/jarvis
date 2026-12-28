@@ -12,7 +12,7 @@ Esta é a versão gratuita, de código aberto. Ela funciona sozinha e não tem p
 | Windows 10 ou 11 (64 bits) | baixe o `Jarvis-…-Instalar.exe` em Releases e abra |
 | Mac com chip da Apple, macOS 14 ou mais novo | baixe o `Jarvis-….dmg` em Releases e arraste o Jarvis para Aplicativos |
 
-Na primeira abertura ele pede uma **chave do Gemini**, que é a inteligência por trás dele. Você cria a sua, de graça, em
+Ele abre sem chave nenhuma, mas para conversar precisa de uma **chave do Gemini**, que é a inteligência por trás dele. Você cria a sua, de graça, em
 [aistudio.google.com/apikey](https://aistudio.google.com/apikey). O uso segue os limites e os preços do Google.
 
 ## O que ele faz

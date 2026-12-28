@@ -37,6 +37,11 @@ function Setup({ so }: { so: string }) {
         <Linha rotulo="Chave da API" pilha>
           <input className="v-campo" type="password" placeholder="AIza…" value={chave} onChange={(e) => setChave(e.target.value)} onKeyDown={(e) => e.key === "Enter" && salvar()} />
         </Linha>
+        <Linha rotulo="Ainda não tem uma chave?" detalhe="Entre com a sua conta Google, crie a chave e cole aqui.">
+          <Botao tam="p" icone="externo" onClick={() => acao("abrir_url", { url: "https://aistudio.google.com/apikey" })}>
+            Criar chave
+          </Botao>
+        </Linha>
       </Grupo>
       <Grupo titulo="Sistema operacional">
         <Linha rotulo="Detectado automaticamente" detalhe="Mude só se estiver errado.">

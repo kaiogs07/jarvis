@@ -85,6 +85,41 @@ export function Onda() {
   );
 }
 
+/** Move os anéis da moldura e os pontos que pulsam junto com cada desenho do núcleo.
+ *  Soltos em CSS, eles faziam a tela inteira ser redesenhada 60 vezes por segundo com o Jarvis parado. */
+function criarCompasso() {
+  const semMovimento = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pulsos = () =>
+    Array.from(document.querySelectorAll(".v-ponto.vivo")).flatMap((ponto) =>
+      ponto.getAnimations().filter((a) => (a as CSSAnimation).animationName === "v-pulso"),
+    );
+  const virar = (anel: string, graus: number) =>
+    document.querySelector<SVGGElement>(`.moldura .${anel}`)?.style.setProperty("transform", `rotate(${graus.toFixed(3)}deg)`);
+  let ultimo = performance.now();
+  let giro = 0;
+  let lento = 0;
+  return {
+    andar: () => {
+      const agora = performance.now();
+      const dt = agora - ultimo;
+      ultimo = agora;
+      if (semMovimento) return;
+      // Uma volta a cada 160 s; o de dentro, ao contrário, a cada 300 s.
+      if (document.documentElement.dataset.visual !== "desligado") giro = (giro + (dt * 360) / 160_000) % 360;
+      lento = (lento - (dt * 360) / 300_000) % 360;
+      virar("giro", giro);
+      virar("giro-lento", lento);
+      for (const pulso of pulsos()) {
+        const em = Number(pulso.currentTime ?? 0);
+        if (pulso.playState !== "paused") pulso.pause();
+        pulso.currentTime = em + dt;
+      }
+    },
+    // Sem o núcleo para dar o compasso, os pontos voltam a pulsar por conta própria.
+    soltar: () => pulsos().forEach((pulso) => pulso.play()),
+  };
+}
+
 function CanvasNucleo() {
   const ref = useRef<HTMLCanvasElement>(null);
   const halo = useRef<HTMLDivElement>(null);
@@ -92,15 +127,20 @@ function CanvasNucleo() {
   const visual = useLoja((e) => e.motor.visual);
   useEffect(() => {
     if (!ref.current) return;
+    const compasso = criarCompasso();
     try {
       nucleo.current = criarNucleo(ref.current, (amp) => {
+        compasso.andar();
         halo.current?.style.setProperty("--halo", (1 + amp * 0.18).toFixed(3));
       });
     } catch (e) {
       console.error("núcleo indisponível", e);
     }
     window.__hud = { ...(window.__hud as NonNullable<typeof window.__hud>), nucleo: () => nucleo.current?.info() ?? { rotacao: 0, cor: [0, 0, 0], quadros: 0 } };
-    return () => nucleo.current?.parar();
+    return () => {
+      nucleo.current?.parar();
+      compasso.soltar();
+    };
   }, []);
   useEffect(() => {
     nucleo.current?.definirVisual(visual);

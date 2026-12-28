@@ -712,11 +712,6 @@ input[type="checkbox"].v-alternador:focus-visible {
     background-position: -200% 0;
   }
 }
-@keyframes v-girar {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
