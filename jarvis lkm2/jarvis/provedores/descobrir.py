@@ -57,6 +57,12 @@ def chave_da_voz() -> str:
     return str(chaves.get("google") or cfg.get("gemini_api_key") or chaves.get("vertex") or "").strip()
 
 
+def tem_chave_de_voz() -> bool:
+    """Se já dá para conversar: a voz ao vivo aceita uma chave do Gemini ou da Vertex, esteja onde estiver."""
+    from jarvis.nucleo import preferencias
+    return len(chave_da_voz() or preferencias.chave_gemini()) > 15
+
+
 def modelo_cerebro() -> str:
     nome = str(carregar().get("escolha", {}).get("cerebro_modelo") or "gemini-3.8-flash").strip()
     if nome.startswith("vertex:"):

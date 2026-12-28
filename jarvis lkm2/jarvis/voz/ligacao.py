@@ -248,7 +248,7 @@ class Ligacao:
 
     async def _esperar_chave(self) -> None:
         ui = self._motor.ui
-        self._dizer("ERR: A chave do Gemini está faltando ou não foi aceita. Informe uma chave válida.")
+        self._dizer("ERR: A chave do Gemini ou da Vertex está faltando ou não foi aceita. Confira em Ajustes.")
         ui.prompt_reconfig()
         while True:
             await asyncio.sleep(_OLHAR_A_CHAVE)

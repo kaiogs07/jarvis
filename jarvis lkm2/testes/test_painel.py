@@ -38,6 +38,16 @@ class Painel(Caso):
         return resposta.status, json.loads(texto) if "json" in resposta.headers["Content-Type"] else texto
 
 
+class Chaves(Painel):
+    def test_salvar_avisa_a_janela(self):
+        janela = mock.Mock()
+        self.trocar(servidor, "_ui", janela)
+        self.trocar(servidor, "salvar", lambda dados: dados)
+        self.trocar(servidor, "estado", lambda: {})
+        self.assertEqual(self.pedir("/api/ajustes", {"idioma": "Portuguese"})[0], 200)
+        janela.chaves_mudaram.assert_called_once_with()
+
+
 class Ativacao(Painel):
     def test_sem_chave_convida_a_ativar(self):
         codigo, quadro = self.pedir("/api/licenca")

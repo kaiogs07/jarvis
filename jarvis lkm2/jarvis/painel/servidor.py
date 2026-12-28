@@ -464,6 +464,9 @@ class _Handler(*([_pagas.RotasPagas] if _pagas else []), BaseHTTPRequestHandler)
                 self._json(400, {"erro": "json inválido"})
                 return
             salvo = salvar(dados)
+            avisar = getattr(_ui, "chaves_mudaram", None)
+            if callable(avisar):
+                avisar()
             resumo = estado()
             self._json(200, {"ok": True, "estado": resumo, "ajustes": {"idioma": salvo.get("idioma")}})
             return

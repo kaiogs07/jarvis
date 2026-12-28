@@ -44,6 +44,7 @@ from jarvis.interface import midia, tema
 from jarvis.interface.checkup_janela import CheckupJanela
 from jarvis.interface.janela_vidro import JanelaVidro
 from jarvis.nucleo import confirmacao, dispositivos, ia, palavra, preferencias, tecla
+from jarvis.provedores.descobrir import tem_chave_de_voz
 
 APP_VERSION = "LKM2"
 VERSAO = "2.0"            # a página escreve "LKM2 · <versão>"
@@ -72,6 +73,10 @@ def _entregar(gancho, texto: str) -> None:
     """Texto para a conversa, em thread própria: a voz pode demorar para aceitar."""
     if gancho is not None:
         threading.Thread(target=gancho, args=(texto,), daemon=True, name="texto-da-janela").start()
+
+
+_SEM_CHAVE = ("SYS: Para conversar eu preciso de uma chave do Gemini ou da Vertex. "
+              "Ela entra em Ajustes, quando você quiser.")
 
 
 def _este_sistema() -> str:
@@ -504,6 +509,7 @@ class MainWindow(_paga.JanelaPaga if _paga else _SemAPaga, JanelaVidro):
     _profile_sig = Signal()
     _content_sig = Signal(str, str)
     _reconfig_sig = Signal()
+    _chaves_sig = Signal()
     _camera_sig = Signal(bytes)
     _cam_stream_sig = Signal(bool)
     _cam_frame_sig = Signal(bytes)
@@ -549,7 +555,8 @@ class MainWindow(_paga.JanelaPaga if _paga else _SemAPaga, JanelaVidro):
         for gancho in _GANCHOS:
             setattr(self, gancho, None)
 
-        self._ready = preferencias.configurado()     # a voz espera por ele antes de conectar
+        self._ready = tem_chave_de_voz()             # a voz espera por ele antes de conectar
+        self._convidou = False                       # o painel de ajustes já se abriu sozinho nesta sessão
         self._muted = False
         self.hud = _EstadoHud()
         self.checkup = CheckupJanela(self)
@@ -602,7 +609,8 @@ class MainWindow(_paga.JanelaPaga if _paga else _SemAPaga, JanelaVidro):
             (self._wake_btns_sig, self._enviar_controles), (self._wake_dl_sig, self._on_wake_install_done),
             (self._wake_hit_sig, self._wake_da_voz), (self._palma_hit_sig, self._palma_da_voz),
             (self._mostrar_sig, self._abrir_pela_voz), (self._dar_lugar_sig, self._dar_lugar),
-            (self._reconfig_sig, self._show_setup), (self._clipboard_sig, self._show_clipboard_panel),
+            (self._reconfig_sig, self._pedir_outra_chave), (self._chaves_sig, self._chaves_mudaram),
+            (self._clipboard_sig, self._show_clipboard_panel),
             (self._confirm_sig, self._show_confirm_banner), (self._confirm_hide_sig, self._hide_confirm_banner),
             (self._content_sig, self._show_content), (self._review_sig, self._show_review),
             (self._quiz_sig, self._show_quiz), (self._quiz_hide_sig, self._hide_quiz),
@@ -692,8 +700,8 @@ class MainWindow(_paga.JanelaPaga if _paga else _SemAPaga, JanelaVidro):
         if self._folha_pendente:
             self.mandar(self._folha_pendente)
             self._folha_pendente = None
-        if not self._ready:                     # por último: sem chave, nenhuma outra folha pode ficar por cima
-            self._show_setup()
+        if not self._ready:
+            self._convidar_a_por_chave()
         if self._confirmacao:
             self.mandar({"tipo": "alerta", **self._confirmacao})
         if self._quiz:
@@ -788,6 +796,9 @@ class MainWindow(_paga.JanelaPaga if _paga else _SemAPaga, JanelaVidro):
         from jarvis.checkup import pedido_direto
         if pedido_direto(texto):
             self.checkup.iniciar()
+            return
+        if not self._ready:
+            self._log.append_log(_SEM_CHAVE)
             return
         _entregar(self.on_text_command, texto)
 
@@ -1026,9 +1037,33 @@ class MainWindow(_paga.JanelaPaga if _paga else _SemAPaga, JanelaVidro):
         if not webbrowser.open(endereco):
             self._log.append_log(f"SYS: Abra {endereco} no navegador.")
 
-    # ---------------------------------------------------------------- configuração inicial
-    def _show_setup(self) -> None:
-        self.abrir_folha("setup", {"so": _este_sistema()})
+    # ---------------------------------------------------------------- chaves
+    def _convidar_a_por_chave(self) -> None:
+        """Sem chave o Jarvis abre do mesmo jeito. O painel aparece sozinho até a pessoa salvar os ajustes uma vez."""
+        self._apply_state("OFFLINE")
+        if self._convidou:                      # a página pode recarregar no meio da sessão
+            return
+        self._convidou = True
+        self._log.append_log(_SEM_CHAVE)
+        from jarvis.ajustes import carregar
+        if not carregar().get("onboarding_ok"):
+            self._abrir_painel_web("config")
+
+    def _pedir_outra_chave(self) -> None:
+        """A voz não conectou por causa da chave."""
+        self._apply_state("OFFLINE")
+        self._abrir_painel_web("config")
+
+    def _chaves_mudaram(self) -> None:
+        """O painel salvou os ajustes. Se a voz esperava uma chave, a nova vale já, sem reiniciar."""
+        if self._ready:
+            return
+        if not tem_chave_de_voz():
+            self._log.append_log(_SEM_CHAVE)
+            return
+        self._ready = True
+        self._apply_state("LISTENING")
+        self._log.append_log("SYS: Chave guardada. Conectando a voz.")
 
     def _acao_setup_salvar(self, a: dict):
         chave = str(a.get("chave") or "").strip()
@@ -2166,13 +2201,17 @@ class JarvisUI:
 
     # ---------------------------------------------------------------- chave e celular
     def wait_for_api_key(self) -> None:
-        """Segura a thread da voz (que morre com o programa) até a folha inicial ter uma chave."""
+        """Segura a thread da voz (que morre com o programa) até haver uma chave."""
         while not self._win._ready:
             time.sleep(0.1)
 
     def prompt_reconfig(self) -> None:
         self._win._ready = False                # já, sem esperar a janela: a voz olha logo depois
         self._win._reconfig_sig.emit()
+
+    def chaves_mudaram(self) -> None:
+        """O painel de ajustes salvou."""
+        self._win._chaves_sig.emit()
 
     def notify_phone_connected(self) -> None:
         self._win.notify_phone_connected()

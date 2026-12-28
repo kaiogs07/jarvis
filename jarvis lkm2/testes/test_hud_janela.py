@@ -26,7 +26,7 @@ from PySide6.QtMultimedia import QMediaPlayer  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 
-from jarvis import parte  # noqa: E402
+from jarvis import ajustes, parte  # noqa: E402
 from jarvis.interface import hud, janela_vidro  # noqa: E402
 from jarvis.nucleo import palavra, preferencias  # noqa: E402
 from testes.test_hud_estado import CHAVE, ComPreferencias  # noqa: E402
@@ -257,13 +257,44 @@ class Abertura(ComJanela):
 class SemChave(ComJanela):
     chave = ""
 
-    def test_a_folha_inicial_abre_por_ultimo(self):
+    def setUp(self):
+        super().setUp()
+        self.painel = self.trocar(hud.MainWindow, "_abrir_painel_web")
+
+    def test_abre_sem_folha_obrigatoria_e_mostra_o_painel_uma_vez(self):
         self.assertFalse(self.win._ready)
-        self.win.abrir_folha("perfil")
         self.pagina_pronta()
-        folhas = [m for m in self.enviadas if m["tipo"] == "folha"]
-        self.assertEqual([f["nome"] for f in folhas], ["perfil", "setup"])
-        self.assertEqual(folhas[-1]["dados"], {"so": hud._este_sistema()})
+        self.pagina_pronta()                    # a página recarregou
+        self.assertNotIn("folha", self.tipos())
+        self.painel.assert_called_once_with("config")
+        self.assertEqual(self.win.hud.state, "OFFLINE")
+
+    def test_quem_ja_salvou_os_ajustes_nao_ve_o_painel_sozinho(self):
+        ajustes.salvar({"onboarding_ok": True})
+        self.pagina_pronta()
+        self.painel.assert_not_called()
+        self.assertTrue(any("Gemini ou da Vertex" in linha for linha in self.registro()))
+
+    def test_pergunta_sem_chave_diz_o_que_falta(self):
+        self.ui.on_text_command = mock.Mock()
+        self.win._enviar_comando("que horas são?")
+        self.ui.on_text_command.assert_not_called()
+        self.assertIn("Gemini ou da Vertex", self.registro()[-1])
+
+    def test_chave_salva_no_painel_vale_sem_reiniciar(self):
+        for campo, chave in (("google", CHAVE), ("vertex", "AQ." + "x" * 40)):
+            with self.subTest(campo):
+                self.win._ready = False
+                ajustes.salvar({"gemini_api_key": "", "chaves": {"google": "", "vertex": "", campo: chave}})
+                self.de_outra_thread(self.ui.chaves_mudaram)
+                self.assertTrue(self.win._ready)
+                self.assertEqual(self.win.hud.state, "LISTENING")
+
+    def test_so_a_chave_de_outro_servico_explica_e_continua_esperando(self):
+        ajustes.salvar({"chaves": {"openai": "sk-" + "x" * 40}})
+        self.de_outra_thread(self.ui.chaves_mudaram)
+        self.assertFalse(self.win._ready)
+        self.assertIn("Gemini ou da Vertex", self.registro()[-1])
 
     def test_salvar_libera_a_voz(self):
         self.pagina_pronta()
@@ -276,9 +307,10 @@ class SemChave(ComJanela):
         self.assertTrue(respostas[0]["ok"])
         self.assertEqual(self.win.hud.state, "LISTENING")
         self.assertNotIn(CHAVE, json.dumps(self.enviadas))
+        self.painel.reset_mock()
         self.ui.prompt_reconfig()
         self.assertFalse(self.win._ready)
-        self.assertEqual(self.enviadas[-1]["nome"], "setup")
+        self.painel.assert_called_once_with("config")
 
 
 class TeclaDeFalar(ComJanela):
