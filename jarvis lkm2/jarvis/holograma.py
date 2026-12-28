@@ -339,7 +339,7 @@ DESCRICAO = (
     "acao=estado, apontando names the region and cerebro.regioes has what to say). Only these models exist: for any "
     "other object call it anyway and tell the user what the result says. arquivo = path of a .glb/.gltf/.obj/.stl to "
     "show. acao=cor with tema changes the colors ('deixa azul' → ciano, 'dourado' → ambar, 'colorido' → espectro, "
-    "'rosa' → sexta). acao=fechar closes it. acao=estado tells what is open and apontando = the part the user is "
+    "'rosa' → rosa). acao=fechar closes it. acao=estado tells what is open and apontando = the part the user is "
     "pointing at: when the hologram is open and the user asks 'o que é isso?', 'pra que serve isso?', 'como funciona "
     "essa peça?', call acao=estado and explain that part (caminho shows where it sits in the object) in two or three "
     "short sentences. Use this tool when the user says holograma, 3D na tela or quero girar com a mão."
@@ -349,8 +349,8 @@ SCHEMA = {
     "type": "OBJECT",
     "properties": {
         "acao": {"type": "STRING", "enum": ["abrir", "cor", "fechar", "estado"]},
-        "tema": {"type": "STRING", "enum": ["espectro", "sexta", "ciano", "ambar"],
-                 "description": "cor: color theme (espectro = many colors, sexta = pink and lilac, ciano = classic blue, ambar = gold)."},
+        "tema": {"type": "STRING", "enum": ["espectro", "rosa", "ciano", "ambar"],
+                 "description": "cor: color theme (espectro = many colors, rosa = pink and lilac, ciano = classic blue, ambar = gold)."},
         "objeto": {"type": "STRING", "description": "abrir: which ready model to show, in the user's words."},
         "arquivo": {"type": "STRING", "description": "abrir: full path of a 3D file (.glb, .gltf, .obj, .stl)."},
     },
@@ -386,12 +386,16 @@ def executar(p: dict) -> dict:
         return corpo
     if acao == "cor":
         tema = str(p.get("tema") or "").strip().lower()
-        if tema not in ("espectro", "sexta", "ciano", "ambar"):
-            return {"ok": False, "detalhe": "As cores são: espectro, sexta, ciano ou âmbar."}
+        if tema not in ("espectro", "rosa", "ciano", "ambar"):
+            return {"ok": False, "detalhe": "As cores são: espectro, rosa, ciano ou âmbar."}
         if not _estado["aberto"] or _mostrar is None:
             return {"ok": False, "detalhe": "Não há holograma aberto."}
-        _mostrar({"tipo": "tema", "tema": tema})
+        _mostrar({"tipo": "tema", "tema": "sexta" if tema == "rosa" else tema})     # o nome que a página usa
         return {"ok": True, "detalhe": f"Cores do holograma: {tema}."}
+    if _chave(p.get("objeto") or "") in ("sexta", "sexta feira", "a sexta", "a sexta feira"):
+        # Ela é a agente de programação, não um modelo 3D.
+        sexta = parte("sexta")
+        return sexta.abrir() if sexta else {"ok": False, "detalhe": da_completa("A Sexta-feira, a agente de programação,")}
     return mostrar(str(p.get("objeto") or ""), str(p.get("arquivo") or ""), sim(p.get("refazer")),
                    str(p.get("agente") or ""), str(p.get("modelo") or ""))
 

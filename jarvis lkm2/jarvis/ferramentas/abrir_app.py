@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from jarvis import plataforma
+from jarvis import parte, plataforma
 from jarvis.ferramentas import controle_janelas as janelas
 from jarvis.ferramentas.controle_comum import Recusa, anotar, campo, parametros, registrar, responder, rodar, simples
 from jarvis.nucleo import entrada
@@ -132,6 +132,9 @@ def _atender(nome) -> dict:
     pedido = simples(limpo)
     if not pedido:
         raise Recusa("Qual programa devo abrir?")
+    sexta = parte("sexta")
+    if sexta and sexta.e_o_nome_dela(pedido) and pedido != _meu_nome():
+        return {"app": sexta.ajustes()["nome"], "situacao": "aberto", "detalhe": sexta.abrir()["detalhe"]}
     if pedido in (_meu_nome(), "jarvis"):
         return {"app": "Jarvis", "situacao": "ja_estava_aberto", "detalhe": "Já estou aberto."}
     if pedido in _GENERICO_DE:

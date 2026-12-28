@@ -73,6 +73,13 @@ class Abrir(Base):
         holograma.executar({"acao": "fechar"})
         self.assertEqual(self.cenas[-1], {"tipo": "fechado"})
 
+    def test_cor_rosa(self):
+        self.assertFalse(holograma.executar({"acao": "cor", "tema": "rosa"})["ok"])     # sem holograma aberto
+        holograma.executar({"acao": "abrir", "objeto": "o coração"})
+        self.assertTrue(holograma.executar({"acao": "cor", "tema": "rosa"})["ok"])
+        self.assertEqual(self.cenas[-1], {"tipo": "tema", "tema": "sexta"})             # a página não mudou
+        self.assertIn("rosa", holograma.executar({"acao": "cor", "tema": "sexta"})["detalhe"])
+
     def test_arquivo_3d(self):
         origem = self.tmp / "Carro Esporte.glb"
         origem.write_bytes(b"glTF")
@@ -104,6 +111,13 @@ class Abrir(Base):
 
 class SemAOficina(Base):
     """A versão grátis: o que é da oficina é recusado em palavras, e o que já foi modelado ainda abre."""
+
+    def test_a_sexta_nao_e_holograma(self):
+        r = holograma.executar({"acao": "abrir", "objeto": "Sexta-feira"})
+        self.assertFalse(r["ok"])
+        self.assertIn("versão completa", r["detalhe"])
+        self.assertNotIn("holograma", r["detalhe"].lower())
+        self.assertEqual(self.cenas, [])
 
     def setUp(self):
         super().setUp()
