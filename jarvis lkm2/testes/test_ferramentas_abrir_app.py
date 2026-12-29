@@ -302,6 +302,22 @@ class Abrir(Base):
         self.assertEqual(self.usar("powershell")["situacao"], "aberto")
         self.assertEqual(self.soltos, [["powershell.exe"]])
 
+    def test_console_no_terminal_do_windows_11_traz_o_caminho_no_titulo(self):
+        self.sistema("WINDOWS")
+        for dito, titulo in (("cmd", r"C:\WINDOWS\SYSTEM32\cmd.exe"),
+                             ("powershell", r"C:\WINDOWS\System32\WindowsPowerShell\v1.0\powershell.exe")):
+            with self.subTest(dito):
+                self.janelas = []
+                self.ao_abrir = lambda titulo=titulo: self.janelas.append(
+                    {"id": 4, "pid": 9, "programa": "WindowsTerminal", "titulo": titulo, "minimizada": False})
+                self.assertEqual(self.usar(dito)["situacao"], "aberto")
+
+    def test_caminho_no_titulo_so_vale_para_console(self):
+        janela = {"id": 4, "pid": 9, "programa": "WindowsTerminal", "titulo": r"C:\WINDOWS\SYSTEM32\cmd.exe", "minimizada": False}
+        self.assertFalse(abrir_app._e_dele(abrir_app.Programa(("X",), ("x",), processos=frozenset({"cmd"})), janela))
+        self.assertFalse(abrir_app._e_dele(abrir_app.Programa(("PowerShell",), ("x",), processos=frozenset({"powershell"}),
+                                                              console=True), janela))
+
     def test_linux_pelo_atalho(self):
         self.sistema("LINUX")
         self.lista = [abrir_app.Programa(("GIMP",), ("gtk-launch", "org.gimp.GIMP"), alvo="/usr/share/x/org.gimp.GIMP.desktop",

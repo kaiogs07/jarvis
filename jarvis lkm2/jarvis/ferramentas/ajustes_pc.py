@@ -24,6 +24,7 @@ from pathlib import Path
 
 from jarvis import janelas_mac, parte, plataforma
 from jarvis.ferramentas import controle_janelas as janelas
+from jarvis.ferramentas import navegador_instalados
 from jarvis.licenca import da_completa
 from jarvis.nucleo import confirmacao, desfazer, entrada
 
@@ -348,6 +349,7 @@ def _user32():
     u.GetForegroundWindow.restype = w.HWND
     u.ShowWindowAsync.argtypes = [w.HWND, ctypes.c_int]
     u.PostMessageW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
+    u.IsWindow.argtypes = u.IsWindowVisible.argtypes = [w.HWND]
     u.SendMessageTimeoutW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPCWSTR, w.UINT, w.UINT, ctypes.c_void_p]
     return u
 
@@ -469,6 +471,31 @@ def _atalho(p: _Pedido) -> str:
         _teclado(com_alvo=p.acao not in _SEM_ALVO)
         _enviar(*_teclas_de(p.acao))
     return _feito(p, f"Enviei o comando para {_ATALHOS[p.acao][2]}.")
+
+
+# No Windows, Ctrl+W só fecha onde há abas, e aí é ela que sai: o X levaria todas junto.
+_COM_ABAS = {dados.windows.lower().removesuffix(".exe") for dados in navegador_instalados.CONHECIDOS.values()
+             if dados.windows} | {"explorer", "notepad", "notepad++", "code", "cursor"}
+
+
+def _fechar_janela(p: _Pedido) -> str:
+    if not plataforma.WINDOWS:
+        return _atalho(p)
+    with entrada.TRAVA:
+        _garantir_alvo()
+        janela = janelas.frente()
+        if not janela:
+            raise _Falha("Não há nenhuma janela na frente para fechar.")
+        if janela.get("programa", "").lower() in _COM_ABAS:
+            return _atalho(p)
+        u, numero = _user32(), janela["id"]
+        # WM_CLOSE é o mesmo que clicar no X: o programa ainda pode perguntar se é para salvar.
+        if not u.PostMessageW(numero, 0x0010, 0, 0):
+            raise _Falha("O Windows não deixou fechar essa janela. O programa pode estar aberto como administrador.")
+    if _esperar(lambda: not u.IsWindow(numero) or not u.IsWindowVisible(numero), 1.5):
+        return _feito(p, "Fechei a janela da frente.")
+    return _feito(p, "Mandei fechar a janela da frente, mas ela continua aberta. Ela pode estar perguntando se é para "
+                     "salvar.")
 
 
 def _recarregar(p: _Pedido) -> str:
@@ -1015,6 +1042,10 @@ def _arrumar_janela(p: _Pedido) -> str:
 def _arrumar_no_windows(acao: str) -> None:
     if acao in ("snap_left", "snap_right"):
         _teclado()
+        # Já encaixada de um lado, a janela só iria para o meio, ou para o outro monitor: antes ela volta ao normal.
+        u = _user32()
+        u.ShowWindowAsync(u.GetForegroundWindow(), 9)       # SW_RESTORE
+        time.sleep(0.3)
         _enviar("win", "left" if acao == "snap_left" else "right")
         return
     _garantir_alvo()
@@ -1320,7 +1351,7 @@ _ACOES: dict[str, Callable[[_Pedido], str]] = {
     "mute": _mudo, "unmute": _mudo, "toggle_mute": _mudo,
     "brightness_up": _brilho, "brightness_down": _brilho, "dark_mode": _tema, "sleep_display": _apagar_tela,
     "lock_screen": _trancar, "screenshot": _capturar,
-    **dict.fromkeys(_ATALHOS, _atalho),
+    **dict.fromkeys(_ATALHOS, _atalho), "close_window": _fechar_janela,
     "maximize": _arrumar_janela, "minimize": _arrumar_janela,
     "snap_left": _arrumar_janela, "snap_right": _arrumar_janela,
     "reload_n": _recarregar, "scroll_up": _rolar, "scroll_down": _rolar,

@@ -54,6 +54,7 @@ class Computador:
         self.wifi, self.tem_wifi = True, True
         self.area, self.sem_area, self.colados = "antigo", False, []
         self.frente, self.outra_janela, self.obedece = OUTRO, True, True
+        self.programa, self.fecha, self.aberta = "", True, True      # o programa da frente, e se ele aceita o X
         self.acessibilidade, self.pediu_acesso = True, 0
         self.mouse = (300, 300)
         self.programas = {"pactl", "brightnessctl", "xrandr", "gsettings", "wmctrl", "xdotool", "nmcli",
@@ -112,9 +113,15 @@ class Computador:
         return types.SimpleNamespace(
             GetForegroundWindow=lambda: self.frente,
             ShowWindowAsync=lambda *a: self.feitos.append(("mostrar", *a)) or 1,
-            PostMessageW=lambda *a: self.feitos.append(("post", *a)) or 1,
+            PostMessageW=self._post, IsWindow=lambda _janela: self.aberta, IsWindowVisible=lambda _janela: self.aberta,
             SendMessageTimeoutW=lambda *a: self.feitos.append(("aviso", *a)) or 1,
             LockWorkStation=lambda: self.feitos.append(("bloqueio",)) or 1)
+
+    def _post(self, *mensagem):
+        self.feitos.append(("post", *mensagem))
+        if mensagem[1] == 0x10 and self.fecha:
+            self.aberta = False
+        return self.fecha is not None
 
     def janelas_mac(self, minimizadas=True):
         if not self.outra_janela:
@@ -310,7 +317,7 @@ class Base(unittest.TestCase):
                     mock.patch.object(a.time, "sleep", self.esperas.append),
                     mock.patch.object(a, "_user32", pc.user32),
                     mock.patch.object(a.Path, "home", lambda: pc.pasta),
-                    mock.patch.object(a.janelas, "frente", lambda: {"id": pc.frente, "pid": pc.frente}),
+                    mock.patch.object(a.janelas, "frente", lambda: {"id": pc.frente, "pid": pc.frente, "programa": pc.programa}),
                     mock.patch.object(a.janelas, "ultima_de_trabalho",
                                       lambda: {"id": OUTRO, "pid": OUTRO} if pc.outra_janela else None),
                     mock.patch.object(a.janelas, "trazer", lambda j: pc.trazer(j["id"]) or pc.frente == OUTRO),
@@ -688,13 +695,36 @@ class Janelas(Base):
             self.pedir("maximize")
             self.pedir("minimize")
             self.pedir("snap_left")
-            self.assertEqual(pc.feitos, [("mostrar", OUTRO, 3), ("mostrar", OUTRO, 6), ("teclas", ("win", "left"))])
+            # Antes de encaixar, volta ao normal: já encaixada do outro lado, ela só iria para o meio.
+            self.assertEqual(pc.feitos, [("mostrar", OUTRO, 3), ("mostrar", OUTRO, 6), ("mostrar", OUTRO, 9),
+                                         ("teclas", ("win", "left"))])
         with self.em("mac") as pc:
             for acao in ("maximize", "snap_left", "snap_right", "minimize"):
                 self.assertTrue(self.pedir(acao)["ok"])
             self.assertEqual(pc.feitos, [("colocar", "janela 7", [0, 25, 1441, 900]),
                                          ("colocar", "janela 7", [0, 25, 720, 900]),
                                          ("colocar", "janela 7", [720, 25, 1441, 900]), ("minimizar", "janela 7")])
+
+    def test_fechar_janela_no_windows(self):
+        with self.em("windows") as pc:
+            pc.programa = "mspaint"
+            self.assertEqual(self.pedir("close_window")["detalhe"], "Fechei a janela da frente.")
+            self.assertEqual(pc.feitos, [("post", OUTRO, 0x10, 0, 0)])
+        with self.em("windows") as pc:          # perguntou se é para salvar
+            pc.fecha = False
+            r = self.pedir("close_window")
+            self.assertTrue(r["ok"])
+            self.assertIn("continua aberta", r["detalhe"])
+        with self.em("windows") as pc:          # aberto como administrador
+            pc.fecha = None
+            self.assertFalse(self.pedir("close_window")["ok"])
+
+    def test_fechar_janela_com_abas_fecha_so_a_aba(self):
+        for programa in ("chrome", "msedge", "Comet", "explorer", "Notepad", "Code"):
+            with self.subTest(programa), self.em("windows") as pc:
+                pc.programa = programa
+                self.assertTrue(self.pedir("close_window")["ok"])
+                self.assertEqual(pc.feitos, [("teclas", ("ctrl", "w"))])
 
     def test_mac_janela_que_nao_da_para_arrumar(self):
         with self.em("mac") as pc:
@@ -748,7 +778,7 @@ class Teclado(Base):
 
     def test_atalho_nao_promete_efeito(self):
         with self.em("windows"):
-            self.assertTrue(self.pedir("close_window")["detalhe"].startswith("Enviei"))
+            self.assertTrue(self.pedir("close_tab")["detalhe"].startswith("Enviei"))
 
     def test_mac_sem_acessibilidade(self):                                      # 28
         with self.em("mac") as pc:

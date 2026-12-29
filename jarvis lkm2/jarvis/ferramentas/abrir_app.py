@@ -620,6 +620,11 @@ def _e_dele(programa: Programa, janela: dict | None) -> bool:
         return False
     if simples(janela["programa"]).replace(" ", "") in programa.processos:
         return True
+    if programa.console:
+        # No Windows 11 quem mostra o console é o Terminal, e o título começa sendo o caminho do programa.
+        caminho = re.search(r"([^\\/]+)\.exe\b", janela["titulo"], re.IGNORECASE)
+        if caminho and simples(caminho[1]).replace(" ", "") in programa.processos:
+            return True
     fim = re.split(r"\s[-–—]\s", janela["titulo"])[-1]
     return not plataforma.MAC and bool(_nomes_de_processo(fim) & programa.processos)
 
