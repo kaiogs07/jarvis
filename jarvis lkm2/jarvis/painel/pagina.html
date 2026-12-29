@@ -398,9 +398,9 @@ ol.trilha li.agora .n { border-color: var(--acento); color: var(--acento); }
         <h2>Versão completa</h2>
         <p id="ativacao-estado" role="status">Olhando a sua chave…</p>
         <label for="ativacao-chave">Chave de ativação</label>
-        <textarea id="ativacao-chave" rows="4" spellcheck="false" autocomplete="off" placeholder="JARVIS1. …"></textarea>
+        <textarea id="ativacao-chave" rows="4" spellcheck="false" autocomplete="off" placeholder="JARVIS…"></textarea>
         <div class="acoes"><button type="button" id="ativacao-ativar">Ativar</button><button type="button" class="ghost" id="ativacao-reiniciar" hidden>Reiniciar agora</button></div>
-        <p class="nota">A chave é conferida e guardada neste computador, sem internet.</p>
+        <p class="nota">A chave é conferida e guardada neste computador, sem internet. Só a chave de teste precisa dela.</p>
       </section>
     </div>
     <div class="pagina" id="pag-config" hidden>
@@ -411,7 +411,7 @@ ol.trilha li.agora .n { border-color: var(--acento); color: var(--acento); }
         <p class="nota">Nenhuma chave é obrigatória para abrir o Jarvis. Para conversar, ponha a do Gemini, que você cria em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, ou a da Vertex. Vale assim que salvar.</p>
         <label for="gemini_api_key" data-k="chave_google">Chave Google</label>
         <input id="gemini_api_key" name="gemini_api_key" type="password" autocomplete="off" data-ph="ph_google" placeholder="Cole aqui. Se já salvou, o campo vem preenchido.">
-        <label for="vertex_key" data-k="chave_vertex">Chave Vertex (começa com AQ.)</label>
+        <label for="vertex_key" data-k="chave_vertex">Chave Vertex (só se for do Google Cloud)</label>
         <input id="vertex_key" name="vertex_key" type="password" autocomplete="off">
         <label for="openrouter_key" data-k="chave_openrouter">Chave OpenRouter</label>
         <input id="openrouter_key" name="openrouter_key" type="password" autocomplete="off">

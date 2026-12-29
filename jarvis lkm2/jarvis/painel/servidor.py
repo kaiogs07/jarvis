@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 from jarvis import parte
 from jarvis.ajustes import carregar, salvar
 from jarvis.configuracao import NOSSO
+from jarvis.nucleo import servico
 
 PORTA = 8765
 
@@ -46,11 +47,21 @@ def _testado(tipo: str, chave: str, testar) -> dict:
         return resultado
 
 
+def _reconhecer(chaves) -> bool:
+    """Pergunta ao Google de qual serviço é cada chave AQ. ainda desconhecida. Verdadeiro se descobriu alguma."""
+    achou = False
+    for campo in ("google", "vertex"):
+        chave = str((chaves if isinstance(chaves, dict) else {}).get(campo) or "").strip()
+        if chave and not servico.conhecido(chave):
+            achou = bool(servico.descobrir(chave)) or achou
+    return achou
+
+
 def estado() -> dict:
     cfg = carregar()
+    if _reconhecer(cfg.get("chaves")):
+        cfg = carregar()                     # agora cada chave aparece no campo do serviço dela
     google = str(cfg.get("chaves", {}).get("google") or "").strip()
-    if google.startswith("AQ."):
-        google = ""
     escolha = cfg.get("escolha") or {}
     teste = _testado("google", google, _testar_google) if google else {"ok": False, "detalhe": "Chave Google vazia."}
     return {
@@ -100,7 +111,7 @@ def _ping(chave: str, vertex: bool) -> dict:
 
 
 def _testar_google(chave: str) -> dict:
-    if str(chave).startswith("AQ."):
+    if servico.e_vertex(chave):
         return {"ok": False, "detalhe": "Essa chave é Vertex. Cole no campo Vertex, não no Google."}
     try:
         resultado = _ping(chave, vertex=False)
@@ -120,6 +131,9 @@ def _testar_vertex(chave: str) -> dict:
         return {"ok": False, "detalhe": _mensagem_curta(exc)}
     if resultado["ok"]:
         return {"ok": True, "detalhe": "A conta Vertex respondeu."}
+    if not servico.conhecido(chave):
+        return {"ok": False, "detalhe": "O Google ainda não aceitou esta chave, nem no Gemini nem na Vertex. Se ela é "
+                                        "nova, espere um minuto e salve de novo. Se continuar, crie outra."}
     return {"ok": False, "detalhe": "A conta Vertex recusou a chave: " + resultado["detalhe"]}
 
 
@@ -302,6 +316,7 @@ class _Handler(*([_pagas.RotasPagas] if _pagas else []), BaseHTTPRequestHandler)
             self._estilo(caminho[len("/estilo/"):])
             return
         if caminho == "/api/ajustes":
+            _reconhecer(carregar().get("chaves"))      # antes de preencher os campos: a chave pode mudar de um para o outro
             self._json(200, carregar())
             return
         if caminho == "/api/cameras":
@@ -463,6 +478,7 @@ class _Handler(*([_pagas.RotasPagas] if _pagas else []), BaseHTTPRequestHandler)
             except Exception:
                 self._json(400, {"erro": "json inválido"})
                 return
+            _reconhecer(dados.get("chaves") if isinstance(dados, dict) else None)
             salvo = salvar(dados)
             avisar = getattr(_ui, "chaves_mudaram", None)
             if callable(avisar):

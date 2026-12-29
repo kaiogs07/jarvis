@@ -6,6 +6,7 @@ from __future__ import annotations
 def credencial() -> dict:
     """Modelo e chave que o cérebro já usa. A chave não sai daqui para a tela."""
     from jarvis.ajustes import carregar
+    from jarvis.nucleo.servico import e_vertex
     from jarvis.provedores.descobrir import modelo_cerebro
 
     cfg = carregar()
@@ -30,7 +31,7 @@ def credencial() -> dict:
     else:
         google = str(chaves.get("google") or cfg.get("gemini_api_key") or "").strip()
         vertex = str(chaves.get("vertex") or "").strip()
-        if google.startswith("AQ."):
+        if e_vertex(google):
             vertex = vertex or google
             google = ""
         if google:

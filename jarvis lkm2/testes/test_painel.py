@@ -48,6 +48,23 @@ class Chaves(Painel):
         janela.chaves_mudaram.assert_called_once_with()
 
 
+    def test_campos_ja_vem_com_a_chave_no_servico_certo(self):
+        ordem = []
+        self.trocar(servidor, "_reconhecer", lambda chaves: ordem.append("reconhece"))
+        self.trocar(servidor, "carregar", lambda: ordem.append("le") or {"chaves": {}})
+        self.assertEqual(self.pedir("/api/ajustes")[0], 200)
+        self.assertEqual(ordem, ["le", "reconhece", "le"])
+
+    def test_salvar_reconhece_antes_de_gravar(self):
+        ordem = []
+        self.trocar(servidor, "_ui", None)
+        self.trocar(servidor, "_reconhecer", lambda chaves: ordem.append(chaves))
+        self.trocar(servidor, "salvar", lambda dados: ordem.append("grava") or dados)
+        self.trocar(servidor, "estado", lambda: {})
+        self.pedir("/api/ajustes", {"chaves": {"google": "AQ.inventada"}})
+        self.assertEqual(ordem, [{"google": "AQ.inventada"}, "grava"])
+
+
 class Ativacao(Painel):
     def test_sem_chave_convida_a_ativar(self):
         codigo, quadro = self.pedir("/api/licenca")

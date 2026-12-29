@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 from google.genai import types
 
 from jarvis import parte
-from jarvis.nucleo import ia, preferencias
+from jarvis.nucleo import ia, preferencias, servico
 from jarvis.voz import conversa, relogio
 from jarvis.voz.conversa import Opcoes, PedidoDeReconexao, SemChave
 from jarvis.voz.som import SemAparelho
@@ -119,6 +119,7 @@ class Ligacao:
         chave = descobrir.chave_da_voz() or preferencias.chave_gemini()
         if not chave:
             raise SemChave("não há chave do Gemini")
+        servico.descobrir(chave)                   # uma vez por chave AQ.: decide para onde a conversa vai
         escolha = (ia.modelo_ao_vivo(), hash(chave))
         if self._recusado != escolha:
             self._recusado = None

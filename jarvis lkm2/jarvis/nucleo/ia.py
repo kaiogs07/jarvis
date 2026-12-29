@@ -25,7 +25,7 @@ from concurrent.futures import Future
 from types import SimpleNamespace
 from typing import NamedTuple
 
-from jarvis.nucleo import preferencias
+from jarvis.nucleo import preferencias, servico
 
 RAPIDO = "rapido"   # poucas palavras, com alguém esperando
 CAPAZ = "capaz"     # resposta comprida ou entrada grande
@@ -191,7 +191,9 @@ _TEXTO, _AVULSO, _CONVERSA = "texto", "avulso", "conversa"
 
 
 def _marca(chave: str) -> str:
-    return hashlib.sha256(chave.encode("utf-8", "replace")).hexdigest()[:12]
+    # O serviço entra na marca: a recusa da Vertex não vale para a mesma chave no Gemini.
+    lugar = "vertex:" if e_chave_vertex(chave) else ""
+    return hashlib.sha256((lugar + chave).encode("utf-8", "replace")).hexdigest()[:12]
 
 
 def _descansar(chave: str, uso: str, modelo: str, segundos: int) -> None:
@@ -223,7 +225,7 @@ def _esta_ou_a_ativa(chave: str) -> str:
 
 
 def e_chave_vertex(chave: str = "") -> bool:
-    return _esta_ou_a_ativa(chave).startswith("AQ.")
+    return servico.e_vertex(_esta_ou_a_ativa(chave))
 
 
 def _sem_prefixo(modelo: str) -> str:

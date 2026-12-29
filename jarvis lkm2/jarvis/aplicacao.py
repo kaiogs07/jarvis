@@ -88,6 +88,9 @@ def rodar() -> None:
         if avisos_financas := parte("financas.avisos"):
             avisos_financas.iniciar()
             _ao_sair(ui, avisos_financas.encerrar)
+        from jarvis import licenca_teste
+        licenca_teste.iniciar()
+        _ao_sair(ui, licenca_teste.encerrar)
         if aulas := parte("aulas"):
             aulas.iniciar()
             _ao_sair(ui, aulas.encerrar)

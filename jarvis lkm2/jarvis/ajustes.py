@@ -152,15 +152,25 @@ def carregar(estrito: bool = False) -> dict:
         dados["gemini_api_key"] = _chave_da_voz()
     google = str(dados["chaves"].get("google") or "")
     gemini = str(dados.get("gemini_api_key") or "")
-    if google.startswith("AQ.") and not dados["chaves"].get("vertex"):
+    # As chaves AQ. do Gemini e da Vertex começam igual: cada uma vai para o campo do serviço dela.
+    from jarvis.nucleo.servico import GEMINI, conhecido, e_vertex
+    guardada = str(dados["chaves"].get("vertex") or "").strip()
+    if guardada and conhecido(guardada) == GEMINI and (not google or e_vertex(google) or google == guardada):
+        dados["chaves"]["vertex"], google = google if e_vertex(google) else "", guardada
+    if e_vertex(google) and not dados["chaves"].get("vertex"):
         dados["chaves"]["vertex"] = google
         google = ""
-    if gemini.startswith("AQ.") and not dados["chaves"].get("vertex"):
+    if e_vertex(gemini) and not dados["chaves"].get("vertex"):
         dados["chaves"]["vertex"] = gemini
-    if google.startswith("AQ."):
+    if e_vertex(google):
         google = ""
-    if not google and gemini and not gemini.startswith("AQ."):
+    if not google and gemini and not e_vertex(gemini):
         google = gemini
+    if google.startswith("AQ.") and not dados["chaves"].get("vertex"):
+        for campo, comeco in (("voz_modelo", "models/"), ("cerebro_modelo", "")):
+            nome = str(dados["escolha"].get(campo) or "")
+            if nome.startswith("vertex:"):
+                dados["escolha"][campo] = comeco + nome.split(":", 1)[1]
     dados["chaves"]["google"] = google
     dados["gemini_api_key"] = google
     return dados
