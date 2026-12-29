@@ -82,7 +82,7 @@ class PythonDoPrograma(unittest.TestCase):
 @unittest.skipUnless(sys.platform == "darwin", "é o .app do Mac")
 class NoMac(unittest.TestCase):
     def test_instalado_nao_refaz_o_app(self):
-        with mock.patch.multiple(mac, INSTALADO=True, NOSSO=Path("/Applications/Jarvis.app/Contents/Resources/app")), \
+        with mock.patch.multiple(mac, INSTALADO=True, PROGRAMA=Path("/Applications/Jarvis.app/Contents/Resources/app")), \
                 mock.patch.object(mac.subprocess, "run") as rodar:
             self.assertEqual(mac.instalar_app(), ["/Applications/Jarvis.app"])
         rodar.assert_not_called()

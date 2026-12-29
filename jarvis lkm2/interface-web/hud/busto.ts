@@ -65,6 +65,8 @@ const vec2 NO = vec2(0.0, ${NO[1].toFixed(3)});
 const vec2 ROSTO = vec2(0.0, ${ROSTO[1].toFixed(3)});
 const float CY = ${CY.toFixed(3)};
 const float OFF = ${OFF.toFixed(3)};
+// Quadrado sem pow: em algumas placas de Windows, pow de número negativo não é número, e o brilho espalha isso pela tela.
+float quad(float x) { return x * x; }
 vec4 naTela(vec2 p, float k, float aspecto, float z) { return vec4(p.x * k / aspecto, p.y * k + OFF, z, 1.0); }
 `;
 
@@ -137,7 +139,7 @@ void main(){
     if (uMao.w > 0.001) {
       vec2 dm = p.xy - uMao.xy;
       float dist = length(dm);
-      float k = exp(-pow(dist / uMao.z, 2.0)) * uMao.w;
+      float k = exp(-quad(dist / uMao.z)) * uMao.w;
       p.xy += (dist > 0.0001 ? dm / dist : vec2(0.0)) * k * 0.045;
       brilho += k * 1.6;
     }
@@ -147,7 +149,7 @@ void main(){
     if (dt > 0.0 && dt < 1.6) {
       vec2 dd = p.xy - uToque.xy;
       float dist = length(dd);
-      float onda = exp(-pow((dist - dt * 0.7) / 0.035, 2.0)) * (1.0 - dt / 1.6);
+      float onda = exp(-quad((dist - dt * 0.7) / 0.035)) * (1.0 - dt / 1.6);
       p.xy += (dist > 0.0001 ? dd / dist : vec2(0.0)) * onda * 0.03;
       brilho += onda * 1.5;
     }
@@ -155,12 +157,12 @@ void main(){
     if (uImpacto > 0.0 && uImpacto < 2.2) {
       vec2 dd = p.xy - vec2(0.0, CY - 0.05);
       float dist = length(dd);
-      float onda = exp(-pow((dist - uImpacto * 1.1) / 0.05, 2.0)) * (1.0 - uImpacto / 2.2);
+      float onda = exp(-quad((dist - uImpacto * 1.1) / 0.05)) * (1.0 - uImpacto / 2.2);
       p.xy += (dist > 0.0001 ? dd / dist : vec2(0.0)) * onda * 0.05;
       brilho += onda * 3.0;
     }
     // Varredura de materialização: uma faixa de luz sobe pelo corpo durante a montagem.
-    brilho += uVarreA * 2.5 * exp(-pow((p.y - uVarre) / 0.02, 2.0));
+    brilho += uVarreA * 2.5 * exp(-quad((p.y - uVarre) / 0.02));
 
     // Voo: do nó, sobe pela direita, contorna por cima e se encaixa.
     if (g != 9 && g != 12 && g != 13) {
@@ -192,7 +194,7 @@ void main(){
       a *= (0.28 + 0.8 * borda) * (1.0 - calor) + calor * 1.0;
       // De tempos em tempos uma linha de leitura desce pela cabeça (contínua quando ele pensa).
       float ys = 0.82 - fract(uTempo / mix(7.0, 1.4, uPensa)) * 0.95;
-      brilho += (0.9 + uPensa) * uVivo * exp(-pow((p.y - ys) / 0.012, 2.0));
+      brilho += (0.9 + uPensa) * uVivo * exp(-quad((p.y - ys) / 0.012));
     } else if (g == 2) {
       cor = quente;
       a *= (0.04 + 0.3 * calor) * (0.4 + aExtra * 0.4);
@@ -204,7 +206,7 @@ void main(){
       a *= 0.3;
     } else if (g == 4) {
       a *= 0.32 * (1.0 - aExtra * 0.5);
-      brilho += 0.7 * uVivo * pow(0.5 + 0.5 * sin(length(p.xy - NO) * 22.0 - uTempo * 2.2), 10.0);
+      brilho += 0.7 * uVivo * pow(clamp(0.5 + 0.5 * sin(length(p.xy - NO) * 22.0 - uTempo * 2.2), 0.0, 1.0), 10.0);
     } else if (g == 5) {
       cor = mix(uFrio, branco, 0.25 + aSemente * 0.4);
       a *= 0.35 + aSemente * 0.5;
@@ -293,7 +295,7 @@ void main(){
   float cint = 0.65 + 0.35 * sin(uTempo * (1.5 + aB.x * 3.0) + aB.x * 60.0);
   float b = aB.y;
   if (tipo > 3.5) {
-    vCor = mix(vec3(0.0, 0.003, 0.012), vec3(0.015, 0.08, 0.3), pow(aB.y, 2.0)) * sobe;
+    vCor = mix(vec3(0.0, 0.003, 0.012), vec3(0.015, 0.08, 0.3), quad(aB.y)) * sobe;
   } else if (tipo > 2.5) {
     vCor = mix(vec3(1.0, 0.5, 0.12), vec3(1.0, 0.85, 0.5), b);
   } else {
@@ -324,15 +326,21 @@ void main(){
   gl_Position = vec4(p, 0.0, 1.0);
 }`;
 
+// Um ponto que não é número (ou é infinito) viraria um clarão na tela inteira ao descer pela cascata: aqui ele se apaga.
+const SAO = `vec3 sao(vec3 c) {
+  return vec3(c.r >= 0.0 && c.r < 60000.0 ? c.r : 0.0, c.g >= 0.0 && c.g < 60000.0 ? c.g : 0.0, c.b >= 0.0 && c.b < 60000.0 ? c.b : 0.0);
+}`;
+
 const FS_DESCE = `#version 300 es
 precision highp float;
 in vec2 vUv; uniform sampler2D uTex; uniform vec2 uTexel; out vec4 o;
+${SAO}
 void main(){
-  vec3 c = texture(uTex, vUv).rgb * 0.5;
-  c += texture(uTex, vUv + uTexel * vec2(-1.0, -1.0)).rgb * 0.125;
-  c += texture(uTex, vUv + uTexel * vec2(1.0, -1.0)).rgb * 0.125;
-  c += texture(uTex, vUv + uTexel * vec2(-1.0, 1.0)).rgb * 0.125;
-  c += texture(uTex, vUv + uTexel * vec2(1.0, 1.0)).rgb * 0.125;
+  vec3 c = sao(texture(uTex, vUv).rgb) * 0.5;
+  c += sao(texture(uTex, vUv + uTexel * vec2(-1.0, -1.0)).rgb) * 0.125;
+  c += sao(texture(uTex, vUv + uTexel * vec2(1.0, -1.0)).rgb) * 0.125;
+  c += sao(texture(uTex, vUv + uTexel * vec2(-1.0, 1.0)).rgb) * 0.125;
+  c += sao(texture(uTex, vUv + uTexel * vec2(1.0, 1.0)).rgb) * 0.125;
   o = vec4(c, 1.0);
 }`;
 
@@ -352,12 +360,13 @@ void main(){
 const FS_FINAL = `#version 300 es
 precision highp float;
 in vec2 vUv; uniform sampler2D uCena, uBrilho, uRaio; uniform float uForca, uExpo, uRaios, uTempo; uniform vec2 uLuz; out vec4 o;
+${SAO}
 float ruido(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main(){
   vec2 q = vUv - 0.5;
   // Aberração cromática leve nas bordas, como uma lente.
   vec2 ca = q * 0.004;
-  vec3 c = vec3(texture(uCena, vUv + ca).r, texture(uCena, vUv).g, texture(uCena, vUv - ca).b);
+  vec3 c = sao(vec3(texture(uCena, vUv + ca).r, texture(uCena, vUv).g, texture(uCena, vUv - ca).b));
   c += texture(uBrilho, vUv).rgb * uForca;
   // Raios de luz: o brilho arrastado na direção da cabeça.
   vec2 d = (vUv - uLuz) / 32.0;
@@ -959,7 +968,11 @@ export function criarHumanoide(canvas: HTMLCanvasElement, montanhas = true): Hum
       refazerAlvos();
     }
   };
-  const obs = new ResizeObserver(medir);
+  // Mudar o tamanho apaga o desenho: só se mede no começo de um quadro, que já desenha por cima. Fora dele piscava preto.
+  let mudou = false;
+  const obs = new ResizeObserver(() => {
+    mudou = true;
+  });
   obs.observe(canvas);
   medir();
 
@@ -989,7 +1002,12 @@ export function criarHumanoide(canvas: HTMLCanvasElement, montanhas = true): Hum
     pedido = requestAnimationFrame(quadro);
     const dt = Math.min(0.1, Math.max(0, (agora - ultimo) / 1000));
     ultimo = agora;
-    if (document.hidden || !cena) return;
+    if (document.hidden) return;
+    if (mudou) {
+      mudou = false;
+      medir();
+    }
+    if (!cena) return;
     tempo += dt;
     quadros++;
 

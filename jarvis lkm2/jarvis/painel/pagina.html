@@ -300,6 +300,7 @@ ol.trilha li.agora .n { border-color: var(--acento); color: var(--acento); }
       <button class="atalho" type="button" data-pag="logs" data-icone="registro"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-registro"/></svg></span><span data-k="menu_logs">Logs</span><small>Eventos desta sessão</small></button>
       <button class="atalho" type="button" data-pag="config" data-icone="ajustes"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-ajustes"/></svg></span><span data-k="menu_config">Configurações</span><small>Chaves, voz e idioma</small></button>
       <button class="atalho" type="button" data-pag="ativacao" data-icone="chave"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-chave"/></svg></span><span>Ativação</span><small>A chave da versão completa</small></button>
+      <button class="atalho" type="button" data-pag="atualizacao" data-icone="atualizar"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-atualizar"/></svg></span><span>Atualização</span><small>Versão nova sem baixar o instalador</small></button>
       <button class="atalho" type="button" data-pag="passos" data-icone="bandeira"><span class="ic"><svg class="v-icone" viewBox="0 0 24 24"><use href="/estilo/icones.svg#i-bandeira"/></svg></span><span data-k="menu_passos">Primeiros passos</span><small>Microfone, câmera e rosto</small></button>
     </nav>
     <!--parte:menu-sexta-->
@@ -401,6 +402,15 @@ ol.trilha li.agora .n { border-color: var(--acento); color: var(--acento); }
         <textarea id="ativacao-chave" rows="4" spellcheck="false" autocomplete="off" placeholder="JARVIS…"></textarea>
         <div class="acoes"><button type="button" id="ativacao-ativar">Ativar</button><button type="button" class="ghost" id="ativacao-reiniciar" hidden>Reiniciar agora</button></div>
         <p class="nota">A chave é conferida e guardada neste computador, sem internet. Só a chave de teste precisa dela.</p>
+      </section>
+    </div>
+    <div class="pagina" id="pag-atualizacao" hidden>
+      <section class="bloco">
+        <h2 id="atualizacao-versao">Jarvis</h2>
+        <p id="atualizacao-estado" role="status">Olhando a sua versão…</p>
+        <progress id="atualizacao-andamento" max="100" value="0" hidden></progress>
+        <div class="acoes"><button type="button" id="atualizacao-atualizar" disabled>Atualizar</button></div>
+        <p class="nota">Baixa só o que mudou, confere e reinicia o Jarvis. Suas chaves, conversas e memória ficam como estão.</p>
       </section>
     </div>
     <div class="pagina" id="pag-config" hidden>
@@ -948,6 +958,9 @@ function irPara(nome) {
     relogio = setInterval(lerTokens, 5000);
   } else if (nome === "ativacao") {
     lerAtivacao();
+  } else if (nome === "atualizacao") {
+    procurarAtualizacao();
+    relogio = setInterval(lerAtualizacao, 700);
   } else if (ENCAIXES.paginas[nome]) {
     ENCAIXES.paginas[nome](nome);
   }
@@ -1033,6 +1046,23 @@ document.getElementById("ativacao-reiniciar").onclick = async () => {
   avisar("Reiniciando", "O Jarvis vai fechar e abrir de novo.", true);
   await fetch("/api/lkm2/reiniciar", {method: "POST"});
 };
+function pintarAtualizacao(d) {
+  document.getElementById("atualizacao-versao").textContent = d.versao ? "Jarvis " + d.versao : "Jarvis";
+  const estado = document.getElementById("atualizacao-estado"), barra = document.getElementById("atualizacao-andamento");
+  const texto = d.detalhe + (d.estado === "tem_nova" ? " São " + Math.max(1, Math.round(d.tamanho / 1e6)) + " MB." : d.estado === "baixando" ? " " + d.andamento + "%" : "");
+  if (estado.textContent !== texto) estado.textContent = texto;
+  estado.className = d.estado === "em_dia" ? "bom" : "";
+  barra.hidden = d.estado !== "baixando" && d.estado !== "instalando";
+  barra.value = d.andamento;
+  document.getElementById("atualizacao-atualizar").disabled = d.ocupado || d.estado === "codigo";
+}
+async function pedirAtualizacao(rota, metodo) {
+  try { pintarAtualizacao(await (await fetch(rota, metodo ? {method: metodo, headers: {"X-Jarvis-Local": "1"}} : {})).json()); return true; }
+  catch (e) { return false; }      // reiniciando: a página volta com ele
+}
+const lerAtualizacao = () => pedirAtualizacao("/api/atualizacao");
+const procurarAtualizacao = () => pedirAtualizacao("/api/atualizacao/procurar", "POST");
+document.getElementById("atualizacao-atualizar").onclick = () => pedirAtualizacao("/api/atualizacao/atualizar", "POST");
 document.getElementById("ir-config").onclick = () => irPara("config");
 function dinheiro(v) { return "US$ " + Number(v || 0).toFixed(4); }
 function milhar(v) { return Number(v || 0).toLocaleString("pt-BR"); }

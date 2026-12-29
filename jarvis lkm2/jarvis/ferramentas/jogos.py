@@ -36,7 +36,7 @@ if __package__ in (None, ""):
 
 from jarvis import lembretes, plataforma  # noqa: E402
 from jarvis.arquivo import Ilegivel, gravar_json, ler_json  # noqa: E402
-from jarvis.configuracao import DADOS  # noqa: E402
+from jarvis.configuracao import DADOS, PROGRAMA  # noqa: E402
 from jarvis.nucleo import confirmacao  # noqa: E402
 
 ARQUIVO = DADOS / "jogos.json"      # só a execução agendada grava aqui
@@ -886,7 +886,8 @@ def _comando(partes: list[str], entrada: bytes | None = None, ambiente: dict | N
 
 
 def _execucao_agendada() -> list[str]:
-    return [str(plataforma.sem_console(sys.executable)), str(Path(__file__).resolve()), "--agendado"]
+    # A do programa instalado: a pasta de uma versão baixada some quando chega a seguinte.
+    return [str(plataforma.sem_console(sys.executable)), str(PROGRAMA / "jarvis" / "ferramentas" / "jogos.py"), "--agendado"]
 
 
 class _AgendaDoWindows:

@@ -11,7 +11,19 @@ import sys
 from pathlib import Path
 
 NOSSO = Path(__file__).resolve().parents[1]
-RAIZ = NOSSO.parent
+
+
+def _programa() -> Path:
+    try:
+        return Path((NOSSO / "programa").read_text(encoding="utf-8").strip())
+    except OSError:
+        return NOSSO
+
+
+# Onde está o que o instalador pôs (o Python, a biblioteca, o iniciar.py). É a mesma pasta do código, a não ser depois
+# do botão Atualizar: aí o código novo mora na conta da pessoa, e o iniciar.py anota ao lado dele de onde o abriu.
+PROGRAMA = _programa()
+RAIZ = PROGRAMA.parent
 BIBLIOTECA = RAIZ / "biblioteca"
 CONFIG_MENTE = NOSSO / "config.toml"
 # O instalador deixa este arquivo ao lado do código. Com ele, a pasta do programa é só leitura (uma versão nova a

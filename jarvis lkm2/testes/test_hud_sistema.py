@@ -56,7 +56,7 @@ class ComPasta(unittest.TestCase):
             self.trocar(plataforma, nome, nome == self.sistema)
         for nome in ("_mesa_pelo_shell", "_mesa_pelo_registro", "_mesa_pelo_xdg"):
             self.trocar(plataforma, nome, lambda: "")
-        self.trocar(configuracao, "NOSSO", self.app)
+        self.trocar(configuracao, "PROGRAMA", self.app)
         self.trocar(configuracao, "ICONE", self.app / "jarvis.ico")
         self.trocar(configuracao, "ICONE_PNG", self.app / "jarvis.png")
         self.trocar(sys, "executable", str(self.casa / "python.exe"))

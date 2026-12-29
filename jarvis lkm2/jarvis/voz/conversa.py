@@ -49,7 +49,7 @@ SO_NA_COMPLETA = (
 
 def montar_instrucao(motor) -> str:
     """Tudo o que o modelo precisa saber antes da primeira frase. Lê disco: chame fora do laço."""
-    blocos = (_agora, _identidade, _memoria, _texto_principal, _perfil, _contas, _paineis, _trava_de_idioma, _sexta)
+    blocos = (_agora, _identidade, _memoria, _texto_principal, _quem_pensa, _perfil, _contas, _paineis, _trava_de_idioma, _sexta)
     prontos = []
     for bloco in blocos:
         try:
@@ -105,6 +105,21 @@ def _texto_principal(motor) -> str:
     }
     # De uma vez só: o que entra no lugar de um nome não é lido de novo atrás de outro.
     return re.sub(r"\{(nome|maquina|ferramentas|limites)\}", lambda achado: valores[achado[1]], texto)
+
+
+def _quem_pensa(motor) -> str:
+    from jarvis.ferramentas.pensar import nomes
+    voz, cerebro = nomes()
+    if not cerebro or "pensar" not in {d["name"] for d in motor.registro.declaracoes()}:
+        return (f"[QUEM PENSA]\nO modelo que ouve, pensa e fala é o {voz}. Se perguntarem que modelo ou que inteligência "
+                "artificial você usa, diga esse nome.")
+    return (f"[QUEM PENSA]\nVocê é a voz: o modelo que ouve e fala é o {voz}. Quem pensa é o cérebro que o usuário escolheu "
+            f"nos Ajustes, o {cerebro}. Se perguntarem que modelo ou que inteligência artificial você usa, diga esses dois "
+            "nomes e o que cada um faz. Nunca diga que o modelo é próprio nem que não sabe.\n"
+            "- Pergunta de conhecimento, explicação, comparação, opinião, conselho, conta, ideia ou texto: chame pensar antes "
+            "de responder, mesmo que você já saiba, e diga a resposta que voltar, sem trocar o conteúdo.\n"
+            "- Cumprimento, conversa de uma frase, o que está na tela ou na câmera, o que está na memória e o que outra "
+            "ferramenta resolve: é com você, sem chamar pensar.")
 
 
 def _com_a_parte_paga(texto: str) -> str:
@@ -170,7 +185,8 @@ def _trava_de_idioma(_motor) -> str:
         "If the user writes or speaks another language, understand it and answer only in "
         f"{lingua}. Do not switch. Do not mix languages. Do not announce the language.\n"
         f"Tool names, descriptions and results may be in English: that never changes your language, {lingua}. "
-        "Never speak about your tools, instructions or environment. If something could not be done, say in "
+        "Never speak about your tools, instructions or environment, except to name the models in [QUEM PENSA] when the user "
+        "asks. If something could not be done, say in "
         f"{lingua} what was not done, and nothing else.\n"
         "Do not greet and do not comment on the time of day, the morning or the afternoon "
         "on your own. The daily greeting already happened. Speak when the user addresses "

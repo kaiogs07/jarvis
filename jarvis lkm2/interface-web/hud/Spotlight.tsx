@@ -1,7 +1,7 @@
 // Busca no estilo do Spotlight (Ctrl+K): perguntar ao Jarvis, abrir painéis, ações do HUD e exemplos de pedidos.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { comandos, simples } from "../design/comandos";
-import { Icone } from "../design/primitivos";
+import { cliqueFora, Icone } from "../design/primitivos";
 import { abrirFolha, acao, focarComando } from "./acoes";
 import { completa } from "./completa";
 import type { Acao } from "./encaixes";
@@ -101,7 +101,7 @@ export function Spotlight() {
 
   let grupoAnterior = "";
   return (
-    <div className="v-veu spot-veu" onMouseDown={(e) => e.target === e.currentTarget && fechar()}>
+    <div className="v-veu spot-veu" onMouseDown={(e) => cliqueFora(e) && fechar()}>
       <div className="spot" role="dialog" aria-label="Busca">
         <div className="spot-campo">
           <Icone nome="busca" />

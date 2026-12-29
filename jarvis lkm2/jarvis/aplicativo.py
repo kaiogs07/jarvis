@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 from jarvis import NOME
-from jarvis.configuracao import DADOS, ICONE, INSTALADO, NOSSO
+from jarvis.configuracao import DADOS, ICONE, INSTALADO, PROGRAMA
 
 APP_ID = "Jarvis.LKM2.Assistente"
 
@@ -283,11 +283,11 @@ def _anteriores() -> list[int]:
         achados.append(int(_PID.read_text(encoding="utf-8").strip()))
     except Exception:
         pass
-    roteiro = str(NOSSO / "iniciar.py").replace("'", "''")
+    roteiro = str(PROGRAMA / "iniciar.py").replace("'", "''")
     comando = (
         "Get-CimInstance Win32_Process -Filter \"Name like 'python%'\" | "
         f"Where-Object {{ $_.CommandLine -like '*{roteiro}*' -or "
-        f"($_.CommandLine -like '*iniciar.py*' -and $_.ExecutablePath -like '{str(NOSSO).replace(chr(39), chr(39) * 2)}*') }} | "
+        f"($_.CommandLine -like '*iniciar.py*' -and $_.ExecutablePath -like '{str(PROGRAMA).replace(chr(39), chr(39) * 2)}*') }} | "
         "ForEach-Object { $_.ProcessId }"
     )
     try:
@@ -445,11 +445,15 @@ def bandeja(app, janela, ui) -> None:
         from jarvis.painel.servidor import url
         webbrowser.open(url().rstrip("/") + "/#plugins")
 
+    def _atualizar() -> None:
+        from jarvis.interface.ajustes_janela import abrir
+        abrir("atualizacao", _icone())
+
     def _sair() -> None:
         sair()
 
     for rotulo, acao in (("Abrir o Jarvis", _mostrar), ("Mudo", _mudo),
-                         ("Plugins", _plugins), ("Abrir estações", _estacoes), ("Sair", _sair)):
+                         ("Plugins", _plugins), ("Abrir estações", _estacoes), ("Atualizar", _atualizar), ("Sair", _sair)):
         item = QAction(rotulo, menu)
         item.triggered.connect(acao)
         menu.addAction(item)
@@ -554,7 +558,7 @@ def _recolher_no_fechar(janela, icone) -> None:
 
 def _pythonw() -> Path:
     from jarvis.plataforma import python_do_ambiente
-    alvo = python_do_ambiente(NOSSO / ".venv", sem_console=True)
+    alvo = python_do_ambiente(PROGRAMA / ".venv", sem_console=True)
     return alvo if alvo.exists() else Path(sys.executable)
 
 
@@ -581,7 +585,7 @@ def instalar() -> list[str]:
     if os.name != "nt":
         return []
     alvo = _pythonw()
-    roteiro = NOSSO / "iniciar.py"
+    roteiro = PROGRAMA / "iniciar.py"
     feitos = []
     for pasta in _pastas_atalho():
         atalho = pasta / f"{NOME}.lnk"
@@ -593,7 +597,7 @@ def instalar() -> list[str]:
             "$s.IconLocation = '{icone}'; "
             "$s.Description = 'Jarvis — assistente pessoal'; "
             "$s.Save()"
-        ).format(lnk=atalho, alvo=alvo, roteiro=roteiro, casa=NOSSO,
+        ).format(lnk=atalho, alvo=alvo, roteiro=roteiro, casa=PROGRAMA,
                  icone=ICONE if ICONE.is_file() else alvo)
         try:
             subprocess.run(
@@ -608,10 +612,9 @@ def instalar() -> list[str]:
 
 def reiniciar() -> None:
     """Fecha este processo e abre o Jarvis de novo, já com a configuração nova."""
-    global _sair_mesmo
     pythonw = str(_pythonw())
-    pasta = str(NOSSO)
-    script = str(NOSSO / "iniciar.py")
+    pasta = str(PROGRAMA)
+    script = str(PROGRAMA / "iniciar.py")
     # Espera este processo sair de fato. Com um intervalo fixo o novo podia
     # chegar antes e esbarrar na trava de instância única.
     if os.name != "nt":
@@ -658,6 +661,12 @@ def reiniciar() -> None:
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
+    fechar()
+
+
+def fechar() -> None:
+    """Encerra o Jarvis. Pode ser chamado de qualquer thread."""
+    global _sair_mesmo
     _sair_mesmo = True
     try:
         from PySide6.QtCore import Qt, QMetaObject

@@ -393,6 +393,35 @@ class ListaDoSistema(unittest.TestCase):
             with mock.patch.object(abrir_app, "rodar", lambda comando, prazo, saida=saida: saida):
                 self.assertEqual(len(list(abrir_app._do_windows())), 1 if saida else 0)
 
+    def test_windows_pergunta_direto_antes_do_powershell(self):
+        itens = [types.SimpleNamespace(Name="Spotify", Path="Spotify.Spotify!App"), types.SimpleNamespace(Name="Site", Path="https://x")]
+        pasta = types.SimpleNamespace(Items=lambda: types.SimpleNamespace(Count=len(itens), Item=itens.__getitem__))
+        feitos = []
+        sistema = types.SimpleNamespace(NameSpace=lambda lugar: feitos.append(lugar) or pasta)
+        comtypes = types.SimpleNamespace(CoInitialize=lambda: feitos.append("liga"), CoUninitialize=lambda: feitos.append("desliga"))
+        cliente = types.SimpleNamespace(CreateObject=lambda nome, dynamic: feitos.append(nome) or sistema)
+        with mock.patch.dict(sys.modules, {"comtypes": comtypes, "comtypes.client": cliente}), \
+                mock.patch.object(abrir_app, "rodar", side_effect=AssertionError("não precisava do PowerShell")):
+            achados = list(abrir_app._do_windows())
+        self.assertEqual([p.comando for p in achados], [("explorer.exe", "shell:AppsFolder\\Spotify.Spotify!App")])
+        self.assertEqual(feitos, ["liga", "Shell.Application", "shell:AppsFolder", "desliga"])
+
+    def test_windows_sem_nenhuma_lista_usa_os_atalhos(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            menu = Path(pasta) / "Microsoft/Windows/Start Menu/Programs/Adobe"
+            menu.mkdir(parents=True)
+            (menu / "Photoshop.lnk").touch()
+            (menu / "desktop.ini").touch()
+            with mock.patch.dict(abrir_app.os.environ, {"APPDATA": pasta, "PROGRAMDATA": ""}), \
+                    mock.patch.object(abrir_app, "rodar", lambda comando, prazo: None), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                achados = list(abrir_app._do_windows())
+        self.assertEqual([(p.nomes, p.comando, Path(p.alvo).name) for p in achados], [(("Photoshop",), (), "Photoshop.lnk")])
+
+    def test_windows_marca_no_comeco_do_texto(self):
+        with mock.patch.object(abrir_app, "rodar", lambda comando, prazo: '\ufeff[{"Name": "Word", "AppID": "w"}]'):
+            self.assertEqual([p.nomes[0] for p in abrir_app._do_windows()], ["Word"])
+
     def test_mac_ate_duas_pastas(self):
         with tempfile.TemporaryDirectory() as pasta:
             casa = Path(pasta)

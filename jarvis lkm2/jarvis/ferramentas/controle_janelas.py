@@ -20,7 +20,7 @@ from pathlib import Path
 from jarvis import janela_ativa, janela_ativa_mac, janelas_mac, janelas_windows, plataforma
 from jarvis.ferramentas.controle_comum import Recusa, rodar
 
-RESTAURAR = 9              # SW_RESTORE
+MINIMIZAR, RESTAURAR = 6, 9        # SW_MINIMIZE, SW_RESTORE
 RAIZ = 2                   # GA_ROOT: do botão ou painel para a janela que o contém
 # Vários aplicativos da Loja aparecem com este mesmo processo: o nome dele não diz qual é o programa.
 _PROCESSO_GENERICO = "applicationframehost"
@@ -103,8 +103,11 @@ def ultima_de_trabalho() -> dict | None:
         return None
     anotada = janela_ativa.ultima()
     if plataforma.WINDOWS:
-        return {"id": anotada["hwnd"], "pid": anotada["pid"], "programa": anotada.get("processo", ""),
-                "titulo": anotada.get("titulo", ""), "minimizada": False} if anotada else None
+        if anotada:
+            return {"id": anotada["hwnd"], "pid": anotada["pid"], "programa": anotada.get("processo", ""),
+                    "titulo": anotada.get("titulo", ""), "minimizada": False}
+        # O Jarvis abriu por cima, e desde então ninguém mais veio para a frente: vale a que está logo atrás dele.
+        return next((j for j in abertas() if not j["minimizada"]), None)
     # O número que janela_ativa dá à janela não vale em janelas_mac: a ligação entre os dois é o processo.
     outras = [j for j in abertas() if not j["minimizada"]]
     do_mesmo = [j for j in outras if j["pid"] == anotada.get("pid")]
@@ -122,6 +125,17 @@ def trazer(janela: dict, espera: float = 0.5) -> bool | None:
         _trazer_no_windows(janela["id"])
     else:
         _trazer_no_mac(janela)
+    if _chegou(janela, espera):
+        return True
+    if not plataforma.WINDOWS:
+        return False
+    # Há programa que o Windows não deixa vir assim. Ao sair de minimizado ele sempre vem.
+    user32().ShowWindow(janela["id"], MINIMIZAR)
+    _trazer_no_windows(janela["id"])
+    return _chegou(janela, espera)
+
+
+def _chegou(janela: dict, espera: float) -> bool:
     limite = time.monotonic() + espera
     while not _esta_na_frente(janela):
         if time.monotonic() >= limite:

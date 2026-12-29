@@ -44,7 +44,7 @@ class Base(unittest.TestCase):
             (self.nosso / nome).mkdir(parents=True)
         (self.nosso / "dados" / "chaves.json").write_text('{"gemini": "SEGREDO"}')
         self.trocar(Path, "home", staticmethod(lambda: self.casa))
-        for nome, valor in {"RAIZ": self.raiz, "NOSSO": self.nosso, "DADOS": self.nosso / "dados",
+        for nome, valor in {"RAIZ": self.raiz, "NOSSO": self.nosso, "PROGRAMA": self.nosso, "DADOS": self.nosso / "dados",
                             "TRABALHOS": self.nosso / "trabalhos", "BIBLIOTECA": self.raiz / "biblioteca",
                             "CHAVES_LEGADAS": self.raiz / "biblioteca/principal/config/api_keys.json"}.items():
             self.trocar(configuracao, nome, valor)

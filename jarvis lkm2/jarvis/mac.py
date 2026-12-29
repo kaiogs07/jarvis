@@ -18,7 +18,7 @@ import subprocess
 from pathlib import Path
 
 from jarvis import NOME
-from jarvis.configuracao import ICONE_PNG, INSTALADO, NOSSO
+from jarvis.configuracao import ICONE_PNG, INSTALADO, NOSSO, PROGRAMA
 
 IDENTIFICADOR = "br.lkm2.jarvis"
 
@@ -172,7 +172,7 @@ def _icone(destino: Path) -> None:
 
 def app_instalado() -> Path:
     """O .app que está rodando, quando veio do instalador: o código mora em Contents/Resources/app."""
-    return NOSSO.parents[2]
+    return PROGRAMA.parents[2]
 
 
 def instalar_app(pasta: Path | None = None) -> list[str]:

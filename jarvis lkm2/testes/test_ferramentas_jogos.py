@@ -964,7 +964,7 @@ class AgendaNoWindows(ComputadorWindows):
 
     def test_41_argumentos(self):
         with mock.patch.object(sys, "executable", str(self.base / "python.exe")), \
-                mock.patch.object(jogos, "__file__", str(self.base / "meu jarvis" / "jogos.py")):
+                mock.patch.object(jogos, "PROGRAMA", self.base / "meu jarvis"):
             self.pedir(action="schedule", hour=4, minute=9)
         criar = next(c for c in self.comandos if "/Create" in c)
         self.assertNotIn("/RU", criar)
@@ -973,7 +973,7 @@ class AgendaNoWindows(ComputadorWindows):
         self.assertIn("/F", criar)
         self.assertEqual(criar[criar.index("/ST") + 1], "04:09")
         programa = criar[criar.index("/TR") + 1]
-        self.assertEqual(programa, f'"{self.base}/python.exe" "{self.base}/meu jarvis/jogos.py" --agendado')
+        self.assertEqual(programa, f'"{self.base}/python.exe" "{self.base}/meu jarvis/jarvis/ferramentas/jogos.py" --agendado')
 
     def test_caminho_comprido_demais(self):
         with mock.patch.object(sys, "executable", "C:/" + "x" * 250 + "/python.exe"):

@@ -211,7 +211,7 @@ def _oficinas() -> list[Path]:
 
 
 def _pastas_do_jarvis() -> list[Path]:
-    pastas = [configuracao.NOSSO, configuracao.BIBLIOTECA]
+    pastas = [configuracao.NOSSO, configuracao.PROGRAMA, configuracao.BIBLIOTECA]
     # Se o Jarvis foi posto solto na mesa, a pasta de fora é a mesa, e ela é da pessoa.
     if not contem(real(configuracao.RAIZ), (caminho for caminho, _ in _pastas_da_pessoa().values())):
         pastas.append(configuracao.RAIZ)
@@ -279,7 +279,7 @@ def protegida(alvo: Path) -> bool:
     """Pasta de que a conta ou o Jarvis dependem, ou que tem uma delas dentro: não sai do lugar nem muda de nome."""
     fixas = [caminho for caminho, _ in _pastas_da_pessoa().values()]
     fixas += _na_pasta_pessoal(("Library", "AppData")) + nuvens() + _oficinas()
-    return contem(proprio(alvo), (*fixas, configuracao.RAIZ, configuracao.NOSSO))
+    return contem(proprio(alvo), (*fixas, configuracao.RAIZ, configuracao.NOSSO, configuracao.PROGRAMA))
 
 
 def na_area(alvo: Path) -> bool:

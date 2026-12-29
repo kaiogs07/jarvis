@@ -44,7 +44,7 @@ SCHEMA = {
 
 VALE_POR_S = 600           # a lista de programas
 REFAZER_APOS_S = 60        # não achou: pode ter sido instalado agora
-PRAZO_DA_LISTA = 8.0
+PRAZO_DA_LISTA = 20.0      # o PowerShell, num notebook lento, leva mais de 10 s só para subir
 PRAZO_DE_ABRIR = 8.0
 PRAZO_DE_APARECER = 8.0
 PRAZO_DE_VIR = 1.0         # para a frente, quem já estava aberto
@@ -298,16 +298,59 @@ def _instalados(refazer: bool = False) -> list[Programa]:
 
 
 def _do_windows() -> Iterator[Programa]:
-    """Tudo o que está no menu Iniciar, inclusive da Loja e atalhos de jogos."""
+    """Tudo o que está no menu Iniciar, inclusive da Loja e atalhos de jogos.
+
+    Pergunta direto ao Windows, na hora. O PowerShell, que traz a mesma lista, é lento e há computador que o bloqueia;
+    sem os dois, sobram os atalhos das pastas do menu, que não trazem os da Loja.
+    """
+    for ler in (_da_pasta_de_aplicativos, _do_powershell):
+        try:
+            itens = ler()
+        except Exception as erro:              # cada um falha do seu jeito, e ainda há outro para tentar
+            anotar("open_app", erro)
+            continue
+        achados = [Programa((nome,), ("explorer.exe", f"shell:AppsFolder\\{numero}"),
+                            processos=_nomes_de_processo(nome, _executavel(numero)))
+                   for nome, numero in itens
+                   if nome and numero and not numero.lower().startswith(("http:", "https:"))]
+        if achados:
+            yield from achados
+            return
+    yield from _dos_atalhos_do_windows()
+
+
+def _da_pasta_de_aplicativos() -> list[tuple[str, str]]:
+    """(nome, identificador) de cada item da pasta de aplicativos do Windows."""
+    import comtypes
+    from comtypes.client import CreateObject
+    comtypes.CoInitialize()
+    try:
+        return _itens_da_pasta(CreateObject("Shell.Application", dynamic=True))
+    finally:
+        comtypes.CoUninitialize()
+
+
+def _itens_da_pasta(sistema) -> list[tuple[str, str]]:
+    # Numa função à parte: os objetos do Windows precisam sumir antes do CoUninitialize, ou o processo cai.
+    itens = sistema.NameSpace("shell:AppsFolder").Items()
+    return [(str(item.Name or ""), str(item.Path or "")) for item in map(itens.Item, range(itens.Count))]
+
+
+def _do_powershell() -> list[tuple[str, str]]:
     saida = rodar(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
                    "[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-StartApps | ConvertTo-Json -Compress"],
                   PRAZO_DA_LISTA)
-    itens = json.loads(saida) if saida and saida.strip() else []
-    for item in itens if isinstance(itens, list) else [itens]:
-        nome, numero = str(item.get("Name") or ""), str(item.get("AppID") or "")
-        if nome and numero and not numero.lower().startswith(("http:", "https:")):
-            yield Programa((nome,), ("explorer.exe", f"shell:AppsFolder\\{numero}"),
-                           processos=_nomes_de_processo(nome, _executavel(numero)))
+    saida = (saida or "").lstrip("\ufeff").strip()
+    itens = json.loads(saida) if saida else []
+    return [(str(item.get("Name") or ""), str(item.get("AppID") or ""))
+            for item in (itens if isinstance(itens, list) else [itens])]
+
+
+def _dos_atalhos_do_windows() -> Iterator[Programa]:
+    for base in filter(None, (os.environ.get("APPDATA"), os.environ.get("PROGRAMDATA"))):
+        for atalho in sorted((Path(base) / "Microsoft/Windows/Start Menu/Programs").rglob("*")):
+            if atalho.suffix.lower() in (".lnk", ".appref-ms"):
+                yield Programa((atalho.stem,), alvo=str(atalho), processos=_nomes_de_processo(atalho.stem))
 
 
 def _executavel(identificador: str) -> str:

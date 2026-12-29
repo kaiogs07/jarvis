@@ -81,8 +81,7 @@ textarea,
   padding: 0 8px 0 18px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.02));
   border-bottom: 1px solid var(--divisor);
-  -webkit-backdrop-filter: blur(30px) saturate(160%);
-  backdrop-filter: blur(30px) saturate(160%);
+  /* Sem desfoque: atrás dela só há o fundo liso, e em placas de vídeo fracas a camada sumia por um quadro. */
 }
 .marca {
   display: flex;
@@ -1196,8 +1195,6 @@ textarea,
   background: var(--vidro-folha);
   border: 1px solid var(--borda-forte);
   box-shadow: var(--sombra-3);
-  -webkit-backdrop-filter: blur(40px) saturate(var(--saturar));
-  backdrop-filter: blur(40px) saturate(var(--saturar));
   animation: v-entrar var(--d-media) var(--mola-viva);
 }
 .spot-campo {
@@ -1717,6 +1714,9 @@ html[data-forma="humanoide"] .dock,
 html[data-forma="humanoide"] .ambiente {
   opacity: 0;
   pointer-events: none;
+  /* some de vez depois de apagar: transparente, o vidro dos cartões continuava sendo composto por baixo do busto */
+  visibility: hidden;
+  transition: opacity 0.5s ease, visibility 0s 0.5s;
 }
 .humanoide {
   position: fixed;

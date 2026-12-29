@@ -611,6 +611,18 @@ def chamar(conteudo, nivel: str = RAPIDO, config=None, prazo_ms: int = PRAZO_MIN
     return _desistir(_CASOS[min(casos, key=_POR_UTILIDADE.index)].motivo if casos else "outro")
 
 
+def so_deste(modelo: str, conteudo: list, config, prazo_ms: int, chave: str) -> str:
+    """O texto deste modelo e de nenhum outro. A falha sobe para quem chamou, que a explica com `motivo`."""
+    resposta = _pedir_escrito(_sem_prefixo(modelo), conteudo, config, chave, max(prazo_ms, PRAZO_MINIMO_MS))
+    anotar_uso(_sem_prefixo(modelo), resposta)
+    return _texto_de(resposta)
+
+
+def motivo(erro: BaseException) -> str:
+    """A falha nas palavras de `ultima_falha`."""
+    return _CASOS[_diagnosticar(erro)].motivo
+
+
 def texto(conteudo, nivel: str = RAPIDO, config=None, prazo_ms: int = PRAZO_MINIMO_MS, chave: str = "",
           padrao: str = "", **extras) -> str:
     """Só o texto da resposta; `padrao` se ninguém respondeu. `extras` são os opcionais de `chamar`."""

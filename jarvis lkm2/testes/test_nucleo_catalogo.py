@@ -32,7 +32,7 @@ class Catalogo(unittest.TestCase):
         return registro
 
     def test_todas_entram_no_mac_e_fora_dele(self):
-        total, na_tela = (39, 23) if completo() else (20, 8)
+        total, na_tela = (40, 23) if completo() else (21, 8)
         # O laboratório soma a casa e, no Mac, o Versailles.
         for mac, a_mais in ((True, 2), (False, 1)) if parte("casa") else ((True, 0), (False, 0)):
             with self.subTest(mac=mac), mock.patch.object(plataforma, "MAC", mac):

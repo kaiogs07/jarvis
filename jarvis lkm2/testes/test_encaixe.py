@@ -81,7 +81,7 @@ class Encaixe(unittest.TestCase):
         self.assertEqual(recusas, [])
         # As da voz e as do catálogo. O laboratório soma a casa e, no Mac, o Versailles.
         do_laboratorio = (1 + MAC) if jarvis.parte("casa") else 0
-        self.assertEqual(len(registro._ativas), 49 + do_laboratorio if jarvis.completo() else 29)
+        self.assertEqual(len(registro._ativas), 50 + do_laboratorio if jarvis.completo() else 30)
 
 
 if __name__ == "__main__":

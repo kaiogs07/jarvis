@@ -109,10 +109,8 @@ class Computador:
             self.frente = OUTRO
 
     def user32(self):
-        def dono(_janela, ref):
-            ref._obj.value = self.frente
         return types.SimpleNamespace(
-            GetForegroundWindow=lambda: self.frente, SetForegroundWindow=self.trazer, GetWindowThreadProcessId=dono,
+            GetForegroundWindow=lambda: self.frente,
             ShowWindowAsync=lambda *a: self.feitos.append(("mostrar", *a)) or 1,
             PostMessageW=lambda *a: self.feitos.append(("post", *a)) or 1,
             SendMessageTimeoutW=lambda *a: self.feitos.append(("aviso", *a)) or 1,
@@ -312,7 +310,10 @@ class Base(unittest.TestCase):
                     mock.patch.object(a.time, "sleep", self.esperas.append),
                     mock.patch.object(a, "_user32", pc.user32),
                     mock.patch.object(a.Path, "home", lambda: pc.pasta),
-                    mock.patch.object(a.janela_ativa, "ultima", lambda: {"hwnd": OUTRO} if pc.outra_janela else {}),
+                    mock.patch.object(a.janelas, "frente", lambda: {"id": pc.frente, "pid": pc.frente}),
+                    mock.patch.object(a.janelas, "ultima_de_trabalho",
+                                      lambda: {"id": OUTRO, "pid": OUTRO} if pc.outra_janela else None),
+                    mock.patch.object(a.janelas, "trazer", lambda j: pc.trazer(j["id"]) or pc.frente == OUTRO),
                     mock.patch.object(jm, "pode_controlar", lambda: pc.acessibilidade),
                     mock.patch.object(jm, "pedir_acessibilidade", lambda: setattr(pc, "pediu_acesso", 1)),
                     mock.patch.object(jm, "pid_da_frente", lambda: pc.frente),

@@ -31,6 +31,9 @@ Para mexer em áudio e vídeo ele usa o [ffmpeg](https://ffmpeg.org), se estiver
 A sua voz, o que você escreve e o que você pede para ele ver vão para o Gemini, com a sua chave. Conversas, memória e
 ajustes ficam no seu computador. O Jarvis não tem servidor próprio no meio do caminho e não coleta uso.
 
+O Jarvis instalado olha de tempos em tempos, na página de versões daqui, se há uma mais nova. Ele só baixa quando você
+clica em Ajustes › Atualização › Atualizar, e nada seu vai junto.
+
 ## Rodar pelo código
 
 Precisa do Python 3.12.

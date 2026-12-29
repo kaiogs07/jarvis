@@ -17,6 +17,8 @@ def _ao_sair(ui, encerrar) -> None:
 def rodar() -> None:
     from jarvis.aplicativo import unico
     if not unico():
+        from jarvis.atualizacao import abriu_bem
+        abriu_bem()        # já há um aberto: este clique não é uma versão que falhou
         return
     from jarvis.registro import ligar as ligar_registro
     ligar_registro()   # sem console (pythonw), mensagens e erros vão para dados/jarvis.log
@@ -91,6 +93,9 @@ def rodar() -> None:
         from jarvis import licenca_teste
         licenca_teste.iniciar()
         _ao_sair(ui, licenca_teste.encerrar)
+        from jarvis import atualizacao
+        atualizacao.iniciar()
+        _ao_sair(ui, atualizacao.encerrar)
         if aulas := parte("aulas"):
             aulas.iniciar()
             _ao_sair(ui, aulas.encerrar)

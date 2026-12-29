@@ -55,6 +55,7 @@ def _tela(parameters: dict, player=None, session_memory=None) -> str:
 
 # Mexem no computador e na internet. Fazem parte do Jarvis: não aparecem na folha Plugins nem podem ser desligadas.
 _DO_COMPUTADOR = (
+    ("pensar", "pensar"),
     ("open_app", "abrir_app"),
     ("web_search", "busca"),
     ("weather_report", "clima"),

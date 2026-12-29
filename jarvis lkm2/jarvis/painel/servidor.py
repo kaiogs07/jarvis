@@ -407,6 +407,10 @@ class _Handler(*([_pagas.RotasPagas] if _pagas else []), BaseHTTPRequestHandler)
             from jarvis.licenca import situacao
             self._json(200, situacao())
             return
+        if caminho == "/api/atualizacao":
+            from jarvis.atualizacao import situacao as da_atualizacao
+            self._json(200, da_atualizacao())
+            return
         if _pagas and self.ler_da_paga(caminho):
             return
         self._json(404, {"erro": "não encontrado"})
@@ -471,6 +475,10 @@ class _Handler(*([_pagas.RotasPagas] if _pagas else []), BaseHTTPRequestHandler)
                 self._json(200, {"ok": False, "detalhe": str(motivo)})
             except (ValueError, AttributeError, OSError):
                 self._json(400, {"ok": False, "detalhe": "Não consegui guardar a chave. Tente de novo."})
+            return
+        if caminho in ("/api/atualizacao/procurar", "/api/atualizacao/atualizar"):
+            from jarvis import atualizacao
+            self._json(200, atualizacao.olhar() if caminho.endswith("procurar") else atualizacao.atualizar())
             return
         if caminho == "/api/ajustes":
             try:

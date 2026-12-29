@@ -21,7 +21,7 @@ _NOME_RUN = "JARVIS_AI"
 
 
 def _script() -> Path:
-    return configuracao.NOSSO / "iniciar.py"
+    return configuracao.PROGRAMA / "iniciar.py"
 
 
 def _python() -> Path:

@@ -22,7 +22,8 @@ from dataclasses import dataclass
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from jarvis import janela_ativa, janelas_mac, parte, plataforma
+from jarvis import janelas_mac, parte, plataforma
+from jarvis.ferramentas import controle_janelas as janelas
 from jarvis.licenca import da_completa
 from jarvis.nucleo import confirmacao, desfazer, entrada
 
@@ -345,8 +346,6 @@ def _user32():
     from ctypes import wintypes as w
     u = ctypes.WinDLL("user32")  # type: ignore[attr-defined]
     u.GetForegroundWindow.restype = w.HWND
-    u.SetForegroundWindow.argtypes = [w.HWND]
-    u.GetWindowThreadProcessId.argtypes = [w.HWND, ctypes.POINTER(w.DWORD)]
     u.ShowWindowAsync.argtypes = [w.HWND, ctypes.c_int]
     u.PostMessageW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM]
     u.SendMessageTimeoutW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPCWSTR, w.UINT, w.UINT, ctypes.c_void_p]
@@ -366,19 +365,11 @@ def _garantir_alvo() -> None:
 
 
 def _alvo_no_windows() -> None:
-    from ctypes import wintypes
-    u = _user32()
-    frente = u.GetForegroundWindow()
-    dono = wintypes.DWORD()
-    if frente:
-        u.GetWindowThreadProcessId(frente, ctypes.byref(dono))
-        if dono.value != os.getpid():
-            return
-    janela = janela_ativa.ultima().get("hwnd")
-    if not janela:
-        raise _Falha(_CLIQUE_NA_JANELA)
-    u.SetForegroundWindow(janela)
-    if not _esperar(lambda: u.GetForegroundWindow() == janela, 0.5):
+    frente = janelas.frente()
+    if frente and not janelas.do_jarvis(frente):
+        return
+    trabalho = janelas.ultima_de_trabalho()
+    if trabalho is None or janelas.trazer(trabalho) is False:
         raise _Falha(_CLIQUE_NA_JANELA)
 
 

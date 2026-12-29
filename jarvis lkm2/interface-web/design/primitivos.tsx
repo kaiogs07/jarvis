@@ -11,6 +11,7 @@ import {
   type ComponentPropsWithRef,
   type CSSProperties,
   type HTMLAttributes,
+  type MouseEvent as ReactMouseEvent,
   type ReactNode,
 } from "react";
 import { ICONES } from "./icones";
@@ -136,6 +137,9 @@ export function Medidor({ pct, cor }: { pct: number; cor?: string }) {
   );
 }
 
+/** Clique no véu, em volta da janela. O segundo clique de um duplo não conta: o primeiro acabou de abrir a janela. */
+export const cliqueFora = (e: ReactMouseEvent) => e.target === e.currentTarget && e.detail < 2;
+
 /** Folha (sheet): Esc fecha, clique no véu fecha, foco preso no primeiro campo. */
 export function Folha({
   titulo,
@@ -168,7 +172,7 @@ export function Folha({
     return () => window.removeEventListener("keydown", tecla, true);
   }, [aoFechar]);
   return (
-    <div className="v-veu" onMouseDown={(e) => e.target === e.currentTarget && aoFechar()}>
+    <div className="v-veu" onMouseDown={(e) => cliqueFora(e) && aoFechar()}>
       <div ref={ref} className={cx("v-folha", larga && "larga", className)} role="dialog" aria-modal="true">
         <div className="v-folha-cab">
           {icone && <Icone nome={icone} tam="g" style={{ color: "var(--acento)" }} />}
