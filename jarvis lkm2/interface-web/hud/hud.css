@@ -234,6 +234,12 @@ textarea,
   flex: none;
   animation: v-entrar var(--d-lenta) var(--mola-suave) both;
 }
+/* Sem desfoque: atrás dos cartões do HUD só há o fundo liso, e a imagem é a mesma (1 nível em 255). Com ele, cada quadro
+   do núcleo refazia o vidro de todos: metade do trabalho da placa de vídeo. Na estação o fundo aparece, e o vidro fica. */
+.hud .widget {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 .widget .v-widget-cab {
   cursor: default;
 }

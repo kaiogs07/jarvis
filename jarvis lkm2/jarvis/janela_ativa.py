@@ -19,7 +19,8 @@ import time
 from ctypes import wintypes
 
 _IGNORAR_CLASSES = {"Shell_TrayWnd", "Shell_SecondaryTrayWnd", "Progman", "WorkerW", "NotifyIconOverflowWindow",
-                    "TopLevelWindowForOverflowXamlIsland", "XamlExplorerHostIslandWindow", "Windows.UI.Core.CoreWindow"}
+                    "TopLevelWindowForOverflowXamlIsland", "XamlExplorerHostIslandWindow", "Windows.UI.Core.CoreWindow",
+                    "ForegroundStaging"}
 _LARGURA_MAX = 1920
 
 _ultima: dict = {}
@@ -70,18 +71,25 @@ def _serve(hwnd) -> bool:
     return bool(_texto(hwnd).strip())
 
 
+def anotar() -> None:
+    """Anota já a janela da frente. Quem vai mexer nela chama: em meio segundo ela pode nem estar mais lá."""
+    if os.name != "nt":
+        return
+    try:
+        hwnd = _u.GetForegroundWindow()
+        if _serve(hwnd):
+            pid = _pid(hwnd)
+            with _trava:
+                if _ultima.get("hwnd") != hwnd or _ultima.get("pid") != pid:
+                    _ultima.update(hwnd=hwnd, pid=pid, processo=_processo(pid))
+                _ultima.update(titulo=_texto(hwnd), quando=time.time())
+    except Exception:
+        pass
+
+
 def _vigiar() -> None:
     while True:
-        try:
-            hwnd = _u.GetForegroundWindow()
-            if _serve(hwnd):
-                pid = _pid(hwnd)
-                with _trava:
-                    if _ultima.get("hwnd") != hwnd or _ultima.get("pid") != pid:
-                        _ultima.update(hwnd=hwnd, pid=pid, processo=_processo(pid))
-                    _ultima.update(titulo=_texto(hwnd), quando=time.time())
-        except Exception:
-            pass
+        anotar()
         time.sleep(0.5)
 
 

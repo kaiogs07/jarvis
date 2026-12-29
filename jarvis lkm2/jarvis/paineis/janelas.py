@@ -237,21 +237,6 @@ class Gerente(QObject):
         for painel_id in list(self._janelas):
             self._comando.emit(painel_id, "fechar", None)
 
-    def aquecer(self) -> None:
-        """Sobe o motor do navegador antes do primeiro painel. Chamar na thread do Qt.
-
-        A primeira página de uma sessão inicia o Chromium e segura o processo por quase meio
-        segundo. Feito aqui, isso acontece na partida do aplicativo e não no meio de uma fala.
-        """
-        if getattr(self, "_morna", None) is not None:
-            return
-        try:
-            from PySide6.QtWebEngineCore import QWebEnginePage
-            self._morna = QWebEnginePage(self._perfil_web(), self)
-            self._morna.setHtml(f"<html><body style='background:{tema.FUNDO_1}'></body></html>", QUrl("jarvis://app/"))
-        except Exception as exc:
-            print(f"[Paineis] pré-aquecimento falhou: {exc}")
-
     def abertas(self) -> list[str]:
         return list(self._janelas)
 

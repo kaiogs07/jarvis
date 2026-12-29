@@ -55,6 +55,8 @@ class Computador:
         self.area, self.sem_area, self.colados = "antigo", False, []
         self.frente, self.outra_janela, self.obedece = OUTRO, True, True
         self.programa, self.fecha, self.aberta = "", True, True      # o programa da frente, e se ele aceita o X
+        self.classe = {}                                             # janela -> classe, no Windows
+        self.anotadas = []                                           # as janelas em que o Jarvis disse que ia mexer
         self.acessibilidade, self.pediu_acesso = True, 0
         self.mouse = (300, 300)
         self.programas = {"pactl", "brightnessctl", "xrandr", "gsettings", "wmctrl", "xdotool", "nmcli",
@@ -317,7 +319,9 @@ class Base(unittest.TestCase):
                     mock.patch.object(a.time, "sleep", self.esperas.append),
                     mock.patch.object(a, "_user32", pc.user32),
                     mock.patch.object(a.Path, "home", lambda: pc.pasta),
-                    mock.patch.object(a.janelas, "frente", lambda: {"id": pc.frente, "pid": pc.frente, "programa": pc.programa}),
+                    mock.patch.object(a.janelas, "frente", lambda: {"id": pc.frente, "pid": pc.frente, "programa": pc.programa,
+                                                              "classe": pc.classe.get(pc.frente, "")}),
+                    mock.patch.object(a.janelas, "anotar_trabalho", lambda: pc.anotadas.append(pc.frente)),
                     mock.patch.object(a.janelas, "ultima_de_trabalho",
                                       lambda: {"id": OUTRO, "pid": OUTRO} if pc.outra_janela else None),
                     mock.patch.object(a.janelas, "trazer", lambda j: pc.trazer(j["id"]) or pc.frente == OUTRO),
@@ -676,6 +680,41 @@ class Janelas(Base):
                         self.assertIn("Clique na janela", r["detalhe"])
                     self.assertEqual((pc.teclas, pc.area), ([], "antigo"))
                     self.assertFalse([f for f in pc.feitos if f[0] in ("roda", "mostrar", "colocar")])
+
+    def encaixada(self, pc):
+        """Uma janela acabou de ir para um lado, e o Windows pergunta qual vai para o outro."""
+        pc.frente, pc.classe = 55, {55: "XamlExplorerHostIslandWindow"}
+
+    def test_pergunta_do_windows_ao_encaixar_nao_e_o_alvo(self):
+        for acao, valor in (("close_window", None), ("close_app", None), ("maximize", None), ("minimize", None),
+                            ("snap_left", None), ("snap_right", None), ("type_text", "oi"), ("copy", None),
+                            ("pause_video", None), ("press_key", "a"), ("scroll_down", None)):
+            with self.subTest(acao), self.em("windows") as pc:
+                self.encaixada(pc)
+                self.assertTrue(self.pedir(acao, valor)["ok"])
+                self.assertEqual(pc.feitos[0], ("frente", OUTRO))
+                self.assertFalse([f for f in pc.feitos if f[0] in ("mostrar", "post") and f[1] != OUTRO])
+
+    def test_anota_a_janela_antes_de_encaixar(self):
+        with self.em("windows") as pc:
+            self.assertTrue(self.pedir("snap_left")["ok"])
+            self.assertEqual(pc.anotadas, [OUTRO])
+
+    def test_teclas_que_respondem_a_pergunta_do_windows(self):
+        for acao, valor in (("enter", None), ("escape", None), ("press_key", "tab"), ("press_key", "seta para baixo")):
+            with self.subTest((acao, valor)), self.em("windows") as pc:
+                self.encaixada(pc)
+                self.assertTrue(self.pedir(acao, valor)["ok"])
+                self.assertEqual([f[0] for f in pc.feitos], ["teclas"])
+
+    def test_pergunta_do_windows_que_nao_sai_da_frente(self):
+        with self.em("windows") as pc:
+            self.encaixada(pc)
+            pc.obedece = False
+            r = self.pedir("close_window")
+            self.assertFalse(r["ok"])
+            self.assertIn("aperte Esc", r["detalhe"])
+            self.assertFalse([f for f in pc.feitos if f[0] in ("post", "teclas")])
 
     def test_trocas_seguem_direto(self):                                        # 41
         for sistema in SISTEMAS:

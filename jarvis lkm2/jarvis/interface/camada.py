@@ -20,6 +20,8 @@ from jarvis import parte
 from jarvis.ajustes import carregar, salvar
 from jarvis.interface import midia
 
+_CLIMA_VALE = 300.0     # segundos
+
 # O widget e a parte de que ele precisa para ter o que mostrar; None é de todo mundo.
 _WIDGETS = {"clima": None, "agenda": "paineis.google", "email": "paineis.google", "noticias": None, "hardware": None,
             "caderno": "caderno.servico", "tokens": None, "saude": "saude.coletar", "camera": None, "impressora": None}
@@ -213,8 +215,7 @@ class Camada(QObject):
     def _coletar(self) -> None:
         pacote: dict = {"_reagendar": True}
         try:
-            from jarvis.rotina.clima import agora
-            pacote["clima_dados"] = agora()
+            pacote["clima_dados"] = self._clima()
         except Exception:
             pacote["clima_dados"] = {}
         try:
@@ -259,6 +260,18 @@ class Camada(QObject):
         except Exception:
             pacote["aneis"] = []
         self._aplicar_sig.emit(pacote)
+
+    def _clima(self) -> dict:
+        """A previsão guardada por cinco minutos: a fonte só muda a cada quinze, e a coleta passa a cada oito segundos."""
+        from jarvis.rotina.clima import agora
+        from jarvis.texto import nome as idioma
+        lingua = idioma()
+        quando, de, dados = getattr(self, "_cache_clima", (0.0, "", {}))
+        if dados.get("ok") and de == lingua and time.monotonic() - quando < _CLIMA_VALE:
+            return dados
+        dados = agora()
+        self._cache_clima = (time.monotonic(), lingua, dados)
+        return dados
 
     def _noticias(self) -> list[dict]:
         from jarvis.radar.noticias import por_tema

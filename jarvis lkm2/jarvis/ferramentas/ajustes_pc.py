@@ -44,6 +44,8 @@ _SEM_ACESSIBILIDADE = ("Falta a permissão Acessibilidade para o Jarvis "
 _SEM_AUTOMACAO = ("O Mac não deixou o Jarvis dar essa ordem ao sistema. Libere em Ajustes do Sistema › "
                   "Privacidade e Segurança › Automação: Jarvis, System Events.")
 _CLIQUE_NA_JANELA = "A janela da frente é a do Jarvis. Clique na janela que você quer controlar e peça de novo."
+_ESCOLHA_ABERTA = ("O Windows está mostrando as janelas para você escolher, e não consegui voltar para a sua. Escolha "
+                   "uma, ou aperte Esc, e peça de novo.")
 _SEM_BRILHO = "Este monitor não aceita ajuste de brilho pelo sistema."
 
 
@@ -354,10 +356,10 @@ def _user32():
     return u
 
 
-def _garantir_alvo() -> None:
+def _garantir_alvo(*teclas: str) -> None:
     """Deixa na frente uma janela que não seja a do Jarvis, ou desiste antes de qualquer tecla."""
     if plataforma.WINDOWS:
-        _alvo_no_windows()
+        _alvo_no_windows(teclas)
     elif plataforma.MAC:
         _alvo_no_mac()
     elif confirmacao.titulo_pendente():
@@ -366,13 +368,15 @@ def _garantir_alvo() -> None:
                      "o teclado.")
 
 
-def _alvo_no_windows() -> None:
+def _alvo_no_windows(teclas: tuple[str, ...]) -> None:
     frente = janelas.frente()
-    if frente and not janelas.do_jarvis(frente):
+    escolha = janelas.escolha_na_frente(frente, teclas)
+    if frente and not escolha and not janelas.do_jarvis(frente):
+        janelas.anotar_trabalho()
         return
     trabalho = janelas.ultima_de_trabalho()
     if trabalho is None or janelas.trazer(trabalho) is False:
-        raise _Falha(_CLIQUE_NA_JANELA)
+        raise _Falha(_ESCOLHA_ABERTA if escolha else _CLIQUE_NA_JANELA)
 
 
 def _alvo_no_mac() -> None:
@@ -396,14 +400,14 @@ def _exigir_acessibilidade() -> None:
         raise _Falha(_SEM_ACESSIBILIDADE)
 
 
-def _teclado(com_alvo: bool = True):
-    """O teclado pronto e, com `com_alvo`, a janela certa na frente. Chame com a entrada.TRAVA na mão."""
+def _teclado(*teclas: str, com_alvo: bool = True):
+    """O teclado pronto e, com `com_alvo`, a janela certa na frente para essas teclas. Chame com a entrada.TRAVA na mão."""
     pg = entrada.preparar()
     if pg is None:
         raise _Falha(_SEM_TECLADO + (" No Linux ele precisa de uma sessão X11." if plataforma.LINUX else ""))
     _exigir_acessibilidade()
     if com_alvo:
-        _garantir_alvo()
+        _garantir_alvo(*teclas)
     return pg
 
 
@@ -468,8 +472,9 @@ def _teclas_de(acao: str) -> tuple[str, ...]:
 
 def _atalho(p: _Pedido) -> str:
     with entrada.TRAVA:
-        _teclado(com_alvo=p.acao not in _SEM_ALVO)
-        _enviar(*_teclas_de(p.acao))
+        teclas = _teclas_de(p.acao)
+        _teclado(*teclas, com_alvo=p.acao not in _SEM_ALVO)
+        _enviar(*teclas)
     return _feito(p, f"Enviei o comando para {_ATALHOS[p.acao][2]}.")
 
 
@@ -587,7 +592,7 @@ def _apertar(p: _Pedido) -> str:
         pg = _teclado(com_alvo=False)
         if not pg.isValidKey(tecla):
             raise _Falha("Essa tecla não existe neste computador.")
-        _garantir_alvo()
+        _garantir_alvo(tecla)
         _enviar(tecla)
     return _feito(p, "Enviei a tecla para a janela da frente.")
 

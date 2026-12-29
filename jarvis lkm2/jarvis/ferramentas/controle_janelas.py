@@ -5,7 +5,7 @@ Windows e Mac respondem quem está na frente, quem está debaixo de um ponto e q
 segue sem essa conferência.
 
 Uma janela é {id, pid, programa, titulo, minimizada}; as que estão à vista trazem também
-`ret`, [esquerda, topo, direita, baixo].
+`ret`, [esquerda, topo, direita, baixo], e no Windows a `classe`.
 """
 
 from __future__ import annotations
@@ -24,6 +24,12 @@ MINIMIZAR, RESTAURAR = 6, 9        # SW_MINIMIZE, SW_RESTORE
 RAIZ = 2                   # GA_ROOT: do botão ou painel para a janela que o contém
 # Vários aplicativos da Loja aparecem com este mesmo processo: o nome dele não diz qual é o programa.
 _PROCESSO_GENERICO = "applicationframehost"
+# Ao encaixar uma janela de um lado, o Windows 11 põe esta na frente, perguntando qual vai do outro. O Alt+Tab e a
+# Visão de Tarefas são da mesma classe.
+_ESCOLHA = "XamlExplorerHostIslandWindow"
+# Entre uma janela e outra, esta fica na frente por um instante. Não é de ninguém.
+_DE_PASSAGEM = "ForegroundStaging"
+_ANDAM_NA_ESCOLHA = frozenset({"enter", "return", "esc", "escape", "tab", "up", "down", "left", "right"})
 
 
 @lru_cache(maxsize=1)
@@ -38,6 +44,7 @@ def user32():
             ("GetWindowThreadProcessId", [janela, ctypes.POINTER(numero)], numero),
             ("GetWindowRect", [janela, ctypes.POINTER(wintypes.RECT)], wintypes.BOOL),
             ("GetWindowTextW", [janela, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int),
+            ("GetClassNameW", [janela, wintypes.LPWSTR, ctypes.c_int], ctypes.c_int),
             ("IsIconic", [janela], wintypes.BOOL),
             ("ShowWindow", [janela, ctypes.c_int], wintypes.BOOL),
             ("BringWindowToTop", [janela], wintypes.BOOL),
@@ -58,11 +65,15 @@ def do_jarvis(janela: dict | None) -> bool:
     return bool(janela) and janela["pid"] in nossos
 
 
+def escolha_na_frente(janela: dict | None, teclas: tuple[str, ...] = ()) -> bool:
+    """É a pergunta do Windows, e não um programa? As teclas que servem para respondê-la ficam com ela."""
+    return bool(janela) and janela.get("classe") == _ESCOLHA and not (teclas and _ANDAM_NA_ESCOLHA.issuperset(teclas))
+
+
 def frente() -> dict | None:
     """A janela que está na frente. Um programa do Mac sem janela aberta volta com id 0."""
     if plataforma.WINDOWS:
-        hwnd = user32().GetForegroundWindow()
-        return _pelo_hwnd(hwnd) if hwnd else None
+        return _frente_no_windows()
     if plataforma.MAC:
         pid = janelas_mac.pid_da_frente()
         dele = janela_ativa_mac.janelas(pid) if pid else []
@@ -70,6 +81,22 @@ def frente() -> dict | None:
             return _do_quartz(dele[0])
         return {"id": 0, "pid": pid, "programa": "", "titulo": "", "minimizada": False} if pid else None
     return None
+
+
+def _frente_no_windows(espera: float = 0.5) -> dict | None:
+    limite = time.monotonic() + espera
+    while True:
+        hwnd = user32().GetForegroundWindow()
+        janela = _pelo_hwnd(hwnd) if hwnd else None
+        if not janela or janela["classe"] != _DE_PASSAGEM or time.monotonic() >= limite:
+            return janela
+        time.sleep(0.03)
+
+
+def anotar_trabalho() -> None:
+    """Guarda a janela em que o Jarvis vai mexer: se o Windows puser a pergunta na frente, é para ela que se volta."""
+    if plataforma.WINDOWS:
+        janela_ativa.anotar()
 
 
 def no_ponto(x: int, y: int) -> dict | None:
@@ -192,16 +219,18 @@ def _do_quartz(j: dict) -> dict:
 def _pelo_hwnd(hwnd: int) -> dict:
     u = user32()
     pid, ret, titulo = wintypes.DWORD(), wintypes.RECT(), ctypes.create_unicode_buffer(512)
+    classe = ctypes.create_unicode_buffer(256)
     u.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
     u.GetWindowRect(hwnd, ctypes.byref(ret))
     u.GetWindowTextW(hwnd, titulo, 512)
+    u.GetClassNameW(hwnd, classe, 256)
     try:
         import psutil
         processo = psutil.Process(pid.value).name()
     except Exception:
         processo = ""          # programa aberto como administrador não se deixa consultar
     return {"id": hwnd, "pid": pid.value, "programa": _programa(processo), "titulo": titulo.value,
-            "minimizada": False, "ret": [ret.left, ret.top, ret.right, ret.bottom]}
+            "minimizada": False, "ret": [ret.left, ret.top, ret.right, ret.bottom], "classe": classe.value}
 
 
 def _programa(exe: str) -> str:

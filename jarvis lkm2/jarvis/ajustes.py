@@ -73,7 +73,6 @@ _PADRAO = {
     # Painéis interativos no desktop. ativo=False volta à interface anterior (vale no próximo início).
     "paineis": {
         "ativo": True,
-        "preaquecer": True,
         "modelo": "gemini-3.8-flash",
         "modelo_leve": "gemini-3.5-flash-lite",
     },
