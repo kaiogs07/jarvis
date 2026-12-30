@@ -1,4 +1,4 @@
-import{c as e}from"./acoes-DV8MscWn.js";var t={escutando:[.5,.84,1],falando:[1,.7,.36],pensando:[1,.78,.5],desligado:[1,.36,.38],ocioso:[.62,.86,1]},n={desligado:0,escutando:.16,falando:.3,pensando:.62,ocioso:.08},r={desligado:0,escutando:.35,falando:.55,pensando:1.3,ocioso:.18},i={desligado:15,escutando:45,falando:60,pensando:60,ocioso:30},a=`#version 300 es
+import{c as e}from"./acoes-DG7Wz7Wl.js";var t={escutando:[.5,.84,1],falando:[1,.7,.36],pensando:[1,.78,.5],desligado:[1,.36,.38],ocioso:[.62,.86,1]},n={desligado:0,escutando:.16,falando:.3,pensando:.62,ocioso:.08},r={desligado:0,escutando:.35,falando:.55,pensando:1.3,ocioso:.18},i={desligado:15,escutando:45,falando:60,pensando:60,ocioso:30},a=`#version 300 es
 in vec3 aPos; in float aTam; in float aInt;
 uniform float uTempo, uRot, uInc, uAmp, uOnda, uPulso, uEscala, uAspecto, uDpr;
 out float vBrilho; out float vInt;

@@ -54,9 +54,9 @@ _ACENTO_ANTIGO = "#58dce8"   # o padrão de antes do gelo; quem está com ele nu
 _COR = re.compile(r"#[0-9a-f]{6}")
 
 # O que a voz pendura na janela para receber os pedidos da pessoa. Vale None enquanto ela não sobe.
-_GANCHOS = ("on_text_command", "on_interrupt", "on_mute", "on_voice_change", "on_audio_device_change",
-            "on_remote_clicked", "get_plugins", "get_plugin_settings", "wake_get_state", "on_wake_toggle",
-            "on_wake_manual", "on_push_to_talk", "ptt_hold")
+_GANCHOS = ("on_text_command", "on_interrupt", "on_mute", "on_mic_aberto", "on_voice_change",
+            "on_audio_device_change", "on_remote_clicked", "get_plugins", "get_plugin_settings", "wake_get_state",
+            "on_wake_toggle", "on_wake_manual", "on_push_to_talk", "ptt_hold")
 
 
 def _chamar(gancho, registro: "_Registro", *valores) -> None:
@@ -775,6 +775,8 @@ class MainWindow(_paga.JanelaPaga if _paga else _SemAPaga, JanelaVidro):
         self._video_auto_muted = False
         self._video_mic_manual = True
         self._set_muted(not self._muted)
+        if not self._muted:
+            _chamar(self.on_mic_aberto, self._log)
 
     def _set_muted(self, mudo: bool, nota: str = "") -> None:
         if bool(mudo) == self._muted:
@@ -1412,6 +1414,7 @@ class MainWindow(_paga.JanelaPaga if _paga else _SemAPaga, JanelaVidro):
         return int(perfil.carregar()["feedback"].get(perfil.identidade(alvo), {}).get("voto", 0) or 0)
 
     def _noticia_mostrar(self) -> None:
+        from jarvis.radar.idioma import traduzir
         from jarvis.radar.materia import enriquecer
         self._news_geracao += 1
         geracao = self._news_geracao
@@ -1427,6 +1430,7 @@ class MainWindow(_paga.JanelaPaga if _paga else _SemAPaga, JanelaVidro):
                 dados = enriquecer(item)
             except Exception:
                 dados = dict(item)
+            traduzir([dados])
             self._noticia_sig.emit(geracao, dados)
         threading.Thread(target=buscar, daemon=True).start()
 

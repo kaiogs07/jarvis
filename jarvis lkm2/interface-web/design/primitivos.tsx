@@ -140,7 +140,26 @@ export function Medidor({ pct, cor }: { pct: number; cor?: string }) {
 /** Clique no véu, em volta da janela. O segundo clique de um duplo não conta: o primeiro acabou de abrir a janela. */
 export const cliqueFora = (e: ReactMouseEvent) => e.target === e.currentTarget && e.detail < 2;
 
-/** Folha (sheet): Esc fecha, clique no véu fecha, foco preso no primeiro campo. */
+/** Esc chama `fazer`, sempre a versão mais nova dela. Quem usa costuma criar a função de novo a cada letra digitada:
+ *  se o efeito dependesse dela, a janela refaria a abertura e devolveria o foco ao primeiro campo. */
+function useEsc(fazer: () => void) {
+  const atual = useRef(fazer);
+  useEffect(() => {
+    atual.current = fazer;
+  });
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      e.preventDefault();
+      atual.current();
+    };
+    window.addEventListener("keydown", tecla, true);
+    return () => window.removeEventListener("keydown", tecla, true);
+  }, []);
+}
+
+/** Folha (sheet): Esc fecha, clique no véu fecha; ao abrir, o foco vai para o primeiro campo. */
 export function Folha({
   titulo,
   icone,
@@ -159,18 +178,10 @@ export function Folha({
   className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  useEsc(aoFechar);
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        aoFechar();
-      }
-    };
-    window.addEventListener("keydown", tecla, true);
-    const alvo = ref.current?.querySelector<HTMLElement>("input,textarea,select,button.primario");
-    alvo?.focus({ preventScroll: true });
-    return () => window.removeEventListener("keydown", tecla, true);
-  }, [aoFechar]);
+    ref.current?.querySelector<HTMLElement>("input,textarea,select,button.primario")?.focus({ preventScroll: true });
+  }, []);
   return (
     <div className="v-veu" onMouseDown={(e) => cliqueFora(e) && aoFechar()}>
       <div ref={ref} className={cx("v-folha", larga && "larga", className)} role="dialog" aria-modal="true">
@@ -205,18 +216,10 @@ export function Alerta({
   aoResponder: (sim: boolean) => void;
 }) {
   const cancelarRef = useRef<HTMLButtonElement>(null);
+  useEsc(() => aoResponder(false));
   useEffect(() => {
     cancelarRef.current?.focus({ preventScroll: true });
-    const tecla = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.stopPropagation();
-        e.preventDefault();
-        aoResponder(false);
-      }
-    };
-    window.addEventListener("keydown", tecla, true);
-    return () => window.removeEventListener("keydown", tecla, true);
-  }, [aoResponder]);
+  }, []);
   return (
     <div className="v-veu">
       <div className="v-folha v-alerta" role="alertdialog" aria-modal="true">

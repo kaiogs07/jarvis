@@ -13,6 +13,19 @@ from jarvis.configuracao import DADOS
 ARQUIVO = DADOS / "ajustes.json"
 _TRAVA = threading.RLock()
 
+# Direto dos portais: vêm com a data e o endereço da matéria, e o Google Notícias recusa quem pergunta muito.
+FEEDS = [
+    {"tema": "Tecnologia", "url": "https://g1.globo.com/rss/g1/tecnologia/"},
+    {"tema": "Modelos de IA", "url": "https://olhardigital.com.br/tag/inteligencia-artificial/feed/"},
+    {"tema": "Política", "url": "https://g1.globo.com/rss/g1/politica/"},
+]
+# As de fábrica até a 1.0.8, em inglês. Toda gravação as copiava para o arquivo da pessoa, então são trocadas na leitura.
+_FEEDS_ANTIGOS = {
+    ("Tecnologia", "https://feeds.bbci.co.uk/news/technology/rss.xml"),
+    ("Modelos de IA", "https://hnrss.org/newest?q=AI+model"),
+    ("Política", "https://feeds.bbci.co.uk/news/politics/rss.xml"),
+}
+
 _PADRAO = {
     "onboarding_ok": False,
     "fuso": "America/Sao_Paulo",
@@ -35,11 +48,7 @@ _PADRAO = {
     "agenda_ics": "",
     "oura_token": "",
     "strava_token": "",
-    "feeds": [
-        {"tema": "Tecnologia", "url": "https://feeds.bbci.co.uk/news/technology/rss.xml"},
-        {"tema": "Modelos de IA", "url": "https://hnrss.org/newest?q=AI+model"},
-        {"tema": "Política", "url": "https://feeds.bbci.co.uk/news/politics/rss.xml"},
-    ],
+    "feeds": FEEDS,
     "widgets": {},
     "ultimo_briefing": "",
     "avisos": {
@@ -147,6 +156,7 @@ def carregar(estrito: bool = False) -> dict:
         # Ler segue com o padrão. Gravar não: o padrão apagaria o que existe.
         if estrito:
             raise
+    dados["feeds"] = _feeds_de_agora(dados.get("feeds"))
     if not dados.get("gemini_api_key"):
         dados["gemini_api_key"] = _chave_da_voz()
     google = str(dados["chaves"].get("google") or "")
@@ -173,6 +183,13 @@ def carregar(estrito: bool = False) -> dict:
     dados["chaves"]["google"] = google
     dados["gemini_api_key"] = google
     return dados
+
+
+def _feeds_de_agora(feeds) -> list:
+    """As fontes da pessoa, com as antigas de fábrica trocadas pela de agora do mesmo tema. As que ela escolheu ficam."""
+    novas = {feed["tema"]: feed for feed in FEEDS}
+    return [dict(novas[feed["tema"]]) if isinstance(feed, dict) and (feed.get("tema"), feed.get("url")) in _FEEDS_ANTIGOS
+            else feed for feed in feeds or []]
 
 
 def salvar(dados: dict) -> dict:

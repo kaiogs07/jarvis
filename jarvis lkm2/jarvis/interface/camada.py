@@ -51,7 +51,11 @@ VERSAO_TELAS = 6
 
 
 def telas() -> dict:
-    """Disposição salva. A versão 5 (HUD antigo) é aproveitada: mesmos ids, mesma ordem."""
+    """Disposição salva. A versão 5 (HUD antigo) é aproveitada: mesmos ids, mesma ordem.
+
+    Coluna que a pessoa esvaziou fica vazia. O padrão só volta para a que nunca foi salva ou só tinha widgets que esta
+    versão não tem.
+    """
     bruto = carregar().get("telas")
     if not isinstance(bruto, dict) or bruto.get("versao") not in (5, VERSAO_TELAS):
         return {k: [dict(i) for i in v] for k, v in PADRAO.items()}
@@ -63,7 +67,7 @@ def telas() -> dict:
             if ident in IDS and ident not in vistos:
                 vistos.add(ident)
                 limpos.append({"id": ident, "recolhido": bool(item.get("recolhido", False))})
-        saida[nome] = limpos or [dict(i) for i in padrao]
+        saida[nome] = limpos if limpos or bruto.get(nome) == [] else [dict(i) for i in padrao]
     return saida
 
 
@@ -282,8 +286,14 @@ class Camada(QObject):
             return ordenar(cache[1])
         from concurrent.futures import ThreadPoolExecutor
 
+        from jarvis.radar.idioma import traduzir
         from jarvis.radar.materia import enriquecer
         noticias = por_tema(limite=2)
+        if not noticias:
+            # Nenhuma fonte respondeu: ficam as de antes, e a próxima tentativa é em um minuto.
+            self._cache_noticias = (time.monotonic() - 240, cache[1])
+            self._cache_assuntos = temas
+            return ordenar(cache[1])
 
         def _capa(item: dict) -> None:
             try:
@@ -297,6 +307,7 @@ class Camada(QObject):
         # Todas, não só as primeiras: o feed do Google não traz imagem.
         with ThreadPoolExecutor(max_workers=4, thread_name_prefix="capa") as fila:
             list(fila.map(_capa, noticias[:12]))
+        traduzir(noticias)      # o resumo só chega com a página da matéria
         # Capa que falhou tenta de novo em um minuto, não em cinco.
         completas = all(n.get("imagem_bytes") for n in noticias[:12])
         self._cache_noticias = (time.monotonic() - (0 if completas else 240), noticias)

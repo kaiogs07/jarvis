@@ -91,13 +91,34 @@ class Espera(Caso):
         self.assertTrue(self.motor.acordado)
 
     @no_laco
-    async def test_digitar_dormindo_avisa_e_nao_envia(self):
+    async def test_digitar_dormindo_acorda_e_envia(self):
         conexao = await self.ligar()
         self.motor.dormir()
         self.tela.on_text_command("oi")
         await self.passar()
-        self.assertEqual((conexao.textos, self.memoria.falas), ([], []))
-        self.assertTrue(self.tela.tem_linha("Em espera — diga Jarvis"))
+        self.assertEqual((conexao.textos, self.memoria.falas), ([("oi", True)], [("user", "oi", "texto")]))
+        self.assertTrue(self.motor.acordado)
+        self.assertNotEqual(self.tela.estados[-1], "SLEEPING")
+
+    @no_laco
+    async def test_abrir_o_microfone_acorda(self):
+        await self.ligar()
+        self.motor.dormir()
+        self.tela.on_mute(True)
+        self.assertFalse(self.motor.acordado)
+        self.tela.on_mute(False)                    # um vídeo que acabou também devolve o microfone
+        self.assertFalse(self.motor.acordado)
+        self.tela.on_mic_aberto()
+        self.assertTrue(self.motor.acordado)
+        self.assertEqual(self.tela.estados[-1], "LISTENING")
+
+    @no_laco
+    async def test_microfone_pela_bandeja_com_a_janela_fechada_nao_acorda(self):
+        await self.ligar()
+        self.motor.dormir()
+        self.motor._janela_aberta = False
+        self.tela.on_mic_aberto()
+        self.assertFalse(self.motor.acordado)
 
 
 class LigarAPalavra(Caso):

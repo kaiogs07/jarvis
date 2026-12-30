@@ -204,6 +204,17 @@ class MudoEInterromper(unittest.TestCase):
         Janela._set_muted(falsa, False)
         self.assertEqual((ouvidos, falsa.hud.muted), ([True, False], False))
 
+    def test_so_o_botao_avisa_que_a_pessoa_abriu_o_microfone(self):
+        aberto = mock.Mock()
+        falsa = com_metodos(janela(on_mic_aberto=aberto, _apply_state=lambda _e: None), "_set_muted")
+        Janela._toggle_mute(falsa)
+        aberto.assert_not_called()
+        Janela._toggle_mute(falsa)
+        aberto.assert_called_once_with()
+        falsa._set_muted(True)
+        falsa._set_muted(False)
+        aberto.assert_called_once_with()
+
     def test_janela_e_estado_iguais_antes_do_resto(self):
         vistos = []
         falsa = janela()

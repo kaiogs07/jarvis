@@ -90,7 +90,7 @@ def _original(item: dict) -> str:
         return url
     try:
         from jarvis.ferramentas.busca import buscar_ddg
-        titulo = str(item.get("titulo", ""))
+        titulo = str(item.get("titulo_original") or item.get("titulo") or "")
         palavras = set(re.findall(r"\w{4,}", titulo.lower()))
         compacto = " ".join(w for w in re.findall(r"\w{4,}", titulo) if w.lower() not in ("pela", "para", "sobre", "usando", "suspeita", "comenta"))
         for consulta in (titulo, " ".join(compacto.split()[:6])):

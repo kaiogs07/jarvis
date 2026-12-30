@@ -118,6 +118,7 @@ class MotorDeVoz:
         ui.on_text_command = self._texto_digitado
         ui.on_interrupt = self.interrupt
         ui.on_mute = self._mudou_o_mudo
+        ui.on_mic_aberto = self._abriu_o_microfone
         ui.on_voice_change = self._trocou_de_voz
         ui.on_audio_device_change = self._trocou_de_aparelho
         ui.on_remote_clicked = self._abrir_acesso_remoto
@@ -651,8 +652,7 @@ class MotorDeVoz:
         if not texto:
             return
         if not self.acordado:
-            self.ui.write_log("SYS: Em espera — diga Jarvis ou toque para acordar.")
-            return
+            self.acordar("você escreveu")
         if self.conexao is None:
             self.ui.write_log("NET: Estou sem conexão. Mande de novo daqui a pouco.")
             return
@@ -668,6 +668,11 @@ class MotorDeVoz:
         else:
             self.esvaziar_saida()
         self.mostrar_estado(de_novo=True)           # a tela já pintou o dela ao clicar
+
+    def _abriu_o_microfone(self) -> None:
+        """A pessoa abriu o microfone no botão ou no F4: quer falar. Quem abre sozinho (o fim de um vídeo) não acorda."""
+        if self._janela_aberta and not self.acordado:
+            self.acordar("microfone aberto")
 
     def _trocou_de_voz(self) -> None:
         # Numa conversa retomada, a voz nova não é garantida.
