@@ -36,7 +36,7 @@ def _local(url: QUrl) -> bool:
 
 
 def _criar():
-    from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile
+    from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEngineSettings
     from PySide6.QtWebEngineWidgets import QWebEngineView
 
     global _perfil
@@ -64,6 +64,7 @@ def _criar():
     vista = QWebEngineView(janela)
     pagina = Pagina(_perfil, vista)
     pagina.setBackgroundColor(QColor(tema.FUNDO_1))
+    pagina.settings().setAttribute(QWebEngineSettings.WebAttribute.FullScreenSupportEnabled, True)   # botão Inteira
     pagina.fullScreenRequested.connect(lambda pedido: _tela_cheia(janela, pedido))
     vista.setPage(pagina)
     janela.setCentralWidget(vista)
@@ -79,7 +80,13 @@ def _criar():
 
 def _tela_cheia(janela, pedido) -> None:
     pedido.accept()
-    janela.showFullScreen() if pedido.toggleOn() else janela.showNormal()
+    if pedido.toggleOn():
+        janela.antes_maximizada = janela.isMaximized()
+        janela.showFullScreen()
+    elif getattr(janela, "antes_maximizada", False):
+        janela.showMaximized()
+    else:
+        janela.showNormal()
 
 
 def _esquecer(*_a) -> None:
