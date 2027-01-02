@@ -106,7 +106,7 @@ _PADRAO = {
     # contexto vai para as respostas sugeridas; vocabulario são nomes e termos para a transcrição
     # escrever certo; idiomas ajudam a transcrição; idioma_resposta é o da frase sugerida.
     "reuniao": {
-        "bolinha": sys.platform in ("win32", "darwin"),
+        "bolinha": True,
         "contexto": "",
         "vocabulario": [],
         "idiomas": ["en-US", "pt-BR"],

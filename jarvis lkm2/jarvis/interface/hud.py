@@ -2163,6 +2163,9 @@ class JarvisUI:
 
     def __init__(self, face_path: str = "", size=None) -> None:
         app = self._app = QApplication.instance() or Aplicativo(sys.argv)
+        if plataforma.LINUX:                      # é por estes nomes que o menu e a barra do Linux acham o ícone da janela
+            app.setApplicationName("Jarvis")
+            app.setDesktopFileName("jarvis")
         app.setStyle("Fusion")
         app.setFont(QFont("Segoe UI Variable Text", 10))
         _paleta_escura(app)

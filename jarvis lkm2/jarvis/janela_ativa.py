@@ -197,3 +197,5 @@ def fotografar(qualidade: int = 85) -> tuple[bytes, str, str] | None:
 # No Mac, a mesma interface com Quartz e NSWorkspace (jarvis/janela_ativa_mac.py).
 if sys.platform == "darwin":
     from jarvis.janela_ativa_mac import fotografar, iniciar, ultima  # noqa: E402,F811
+elif os.name != "nt":
+    from jarvis.janela_ativa_linux import anotar, fotografar, iniciar, ultima  # noqa: E402,F811

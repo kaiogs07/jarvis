@@ -1,8 +1,8 @@
 # Como ajudar
 
-- **Achou um defeito?** Abra uma Issue dizendo o sistema (Windows ou Mac e a versão), o que você pediu, o que esperava e
+- **Achou um defeito?** Abra uma Issue dizendo o sistema (Windows, Mac ou Linux e a versão), o que você pediu, o que esperava e
   o que aconteceu. O registro dele ajuda: `%LOCALAPPDATA%\Jarvis\jarvis.log` no Windows e
-  `~/Library/Application Support/Jarvis/jarvis.log` no Mac. Leia antes de colar e tire o que for pessoal.
+  `~/Library/Application Support/Jarvis/jarvis.log` no Mac, `~/.local/share/jarvis/jarvis.log` no Linux. Leia antes de colar e tire o que for pessoal.
 - **Nunca cole a sua chave do Gemini** numa Issue.
 - **Quer mandar código?** Rode os testes antes. Mudança grande, converse numa Issue primeiro.
 

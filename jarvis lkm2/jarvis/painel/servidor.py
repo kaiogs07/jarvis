@@ -206,6 +206,9 @@ def _tem_camera() -> bool:
         if sys.platform == "darwin":        # no Mac só lista: abrir aqui acenderia a luz da câmera à toa
             from jarvis import camera_mac
             return bool(camera_mac.listar())
+        if sys.platform != "win32":
+            from jarvis import camera_linux
+            return bool(camera_linux.listar())
         import cv2
         cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
         ok = cap.isOpened()

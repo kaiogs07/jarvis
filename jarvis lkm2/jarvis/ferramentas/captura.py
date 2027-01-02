@@ -9,7 +9,7 @@ from __future__ import annotations
 import io
 import threading
 
-from jarvis import janela_ativa_mac, plataforma
+from jarvis import janela_ativa_mac, janelas_linux, plataforma
 
 LARGURA, ALTURA, QUALIDADE = 1280, 720, 82
 MAX_TELAS = 4
@@ -49,8 +49,12 @@ def telas(qual: str = "all") -> list[tuple[bytes, str, str]]:
 
 
 def exigir_gravacao_de_tela() -> None:
-    """No Mac, sem a permissão o sistema entrega só o papel de parede, sem erro, e nenhum título de janela."""
+    """No Mac, sem a permissão o sistema entrega só o papel de parede, sem erro, e nenhum título de janela.
+
+    No Linux com Wayland não há permissão que resolva: a imagem viria preta, também sem erro."""
     global _ja_pediu_permissao
+    if plataforma.LINUX and janelas_linux.no_wayland():
+        raise SemTela("Este Linux está usando o Wayland, que não deixa um programa ver a tela. Numa sessão X11 funciona.")
     if not plataforma.MAC or janela_ativa_mac.pode_gravar_tela():
         return
     with _trava:
@@ -103,7 +107,7 @@ def _monitor_do_mouse(monitores: list[dict]) -> int | None:
 
 
 def _mouse() -> tuple[float, float] | None:
-    """Onde o mouse está, ou None quando o sistema não diz (no Linux, nunca)."""
+    """Onde o mouse está, ou None quando o sistema não diz."""
     try:
         if plataforma.WINDOWS:
             import ctypes
@@ -114,6 +118,8 @@ def _mouse() -> tuple[float, float] | None:
             import Quartz
             lugar = Quartz.CGEventGetLocation(Quartz.CGEventCreate(None))
             return lugar.x, lugar.y
+        if janelas_linux.disponivel():
+            return janelas_linux.cursor()
     except Exception:
         pass
     return None

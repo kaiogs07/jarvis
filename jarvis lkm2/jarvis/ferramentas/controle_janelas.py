@@ -1,7 +1,7 @@
 """As janelas abertas, para quem vai digitar, clicar ou trazer um programa para a frente.
 
-Windows e Mac respondem quem está na frente, quem está debaixo de um ponto e qual foi a
-última janela de trabalho. No Linux não há como saber: a resposta é None, e quem pergunta
+Diz quem está na frente, quem está debaixo de um ponto e qual foi a última janela de trabalho.
+No Linux, só numa sessão X11: no Wayland não há como saber, a resposta é None, e quem pergunta
 segue sem essa conferência.
 
 Uma janela é {id, pid, programa, titulo, minimizada}; as que estão à vista trazem também
@@ -17,8 +17,8 @@ from ctypes import wintypes
 from functools import lru_cache
 from pathlib import Path
 
-from jarvis import janela_ativa, janela_ativa_mac, janelas_mac, janelas_windows, plataforma
-from jarvis.ferramentas.controle_comum import Recusa, rodar
+from jarvis import janela_ativa, janela_ativa_mac, janelas_linux, janelas_mac, janelas_windows, plataforma
+from jarvis.ferramentas.controle_comum import Recusa
 
 MINIMIZAR, RESTAURAR = 6, 9        # SW_MINIMIZE, SW_RESTORE
 RAIZ = 2                   # GA_ROOT: do botão ou painel para a janela que o contém
@@ -80,7 +80,7 @@ def frente() -> dict | None:
         if dele:
             return _do_quartz(dele[0])
         return {"id": 0, "pid": pid, "programa": "", "titulo": "", "minimizada": False} if pid else None
-    return None
+    return _do_x11(janelas_linux.da_frente()) if janelas_linux.disponivel() else None
 
 
 def _frente_no_windows(espera: float = 0.5) -> dict | None:
@@ -110,7 +110,8 @@ def no_ponto(x: int, y: int) -> dict | None:
             esquerda, topo, direita, baixo = janela["ret"]
             if esquerda <= x < direita and topo <= y < baixo:
                 return janela
-    return None
+        return None
+    return _do_x11(janelas_linux.no_ponto(x, y, nossas=True))
 
 
 def abertas() -> list[dict]:
@@ -121,15 +122,17 @@ def abertas() -> list[dict]:
     if plataforma.WINDOWS:
         return [{"id": j["hwnd"], "pid": j["pid"], "programa": _programa(j["exe"]), "titulo": j["titulo"],
                  "minimizada": j["estado"] == "minimizada"} for j in janelas_windows.janelas()]
-    return _pelo_wmctrl()
+    if not janelas_linux.disponivel():
+        raise Recusa(janelas_linux.motivo())
+    return [_do_x11(j) for j in janelas_linux.janelas()]
 
 
 def ultima_de_trabalho() -> dict | None:
     """Onde o usuário estava antes de vir para a janela do Jarvis."""
-    if plataforma.LINUX:
-        return None
     anotada = janela_ativa.ultima()
-    if plataforma.WINDOWS:
+    if plataforma.LINUX and not janelas_linux.disponivel():
+        return None
+    if not plataforma.MAC:
         if anotada:
             return {"id": anotada["hwnd"], "pid": anotada["pid"], "programa": anotada.get("processo", ""),
                     "titulo": anotada.get("titulo", ""), "minimizada": False}
@@ -145,10 +148,10 @@ def ultima_de_trabalho() -> dict | None:
 # ---------------------------------------------------------------- trazer para a frente
 
 def trazer(janela: dict, espera: float = 0.5) -> bool | None:
-    """Põe a janela na frente, com o teclado nela, e confere. None no Linux, onde só dá para pedir."""
+    """Põe a janela na frente, com o teclado nela, e confere."""
     if plataforma.LINUX:
-        return None if _trazer_no_linux(janela) else False
-    if plataforma.WINDOWS:
+        janelas_linux.ativar(janela["id"])
+    elif plataforma.WINDOWS:
         _trazer_no_windows(janela["id"])
     else:
         _trazer_no_mac(janela)
@@ -174,6 +177,8 @@ def _chegou(janela: dict, espera: float) -> bool:
 def _esta_na_frente(janela: dict) -> bool:
     if plataforma.WINDOWS:
         return user32().GetForegroundWindow() == janela["id"]
+    if plataforma.LINUX:
+        return (janelas_linux.da_frente() or {}).get("hwnd") == janela["id"]
     return janelas_mac.pid_da_frente() == janela["pid"]
 
 
@@ -203,13 +208,12 @@ def _trazer_no_mac(janela: dict) -> None:
     janelas_mac.a_frente(alvo, ativar=True)
 
 
-def _trazer_no_linux(janela: dict) -> bool:
-    tentativas = (("wmctrl", ["-i", "-a", janela["id"]]), ("xdotool", ["windowactivate", janela["id"]]))
-    return any(rodar([programa, *resto]) is not None for nome, resto in tentativas
-               if (programa := plataforma.achar_programa(nome)))
-
-
 # ---------------------------------------------------------------- cada sistema
+
+def _do_x11(j: dict | None) -> dict | None:
+    return j and {"id": j["hwnd"], "pid": j["pid"], "programa": j["app"], "titulo": j["titulo"],
+                  "minimizada": j["estado"] == "minimizada", "ret": j["rect"]}
+
 
 def _do_quartz(j: dict) -> dict:
     return {"id": j["hwnd"], "pid": j["pid"], "programa": j["processo"], "titulo": j["titulo"], "minimizada": False,
@@ -236,19 +240,3 @@ def _pelo_hwnd(hwnd: int) -> dict:
 def _programa(exe: str) -> str:
     nome = Path(exe.replace("\\", "/")).stem
     return "" if nome.lower() == _PROCESSO_GENERICO else nome
-
-
-def _pelo_wmctrl() -> list[dict]:
-    programa = plataforma.achar_programa("wmctrl")
-    if not programa:
-        raise Recusa("Para achar janelas no Linux falta instalar o programa wmctrl.")
-    saida = rodar([programa, "-l", "-p", "-x"])
-    if saida is None:
-        raise Recusa("O sistema não informou quais janelas estão abertas.")
-    achadas = []
-    for linha in saida.splitlines():
-        colunas = linha.split(None, 5)         # número, mesa, processo, classe, máquina e título
-        if len(colunas) >= 5 and int(colunas[2]) != os.getpid():
-            achadas.append({"id": colunas[0], "pid": int(colunas[2]), "programa": colunas[3].rpartition(".")[2],
-                            "titulo": colunas[5] if len(colunas) == 6 else "", "minimizada": False})
-    return achadas

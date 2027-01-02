@@ -27,8 +27,8 @@ _SO_WINDOWS = {
     "atalho_inicio",    # chave Run do registro
 }
 
-# Recursos que já têm versão para o Mac (pyobjc: Quartz, AppKit, Accessibility), mas não para o Linux.
-_WINDOWS_E_MAC = {
+# Recursos que veem ou movem as janelas dos outros: no Linux, só numa sessão X11 (jarvis/janelas_linux.py).
+_NAS_JANELAS = {
     "janela_ativa",     # foto e título da janela da frente (Mac: jarvis/janela_ativa_mac.py)
     "modos",            # posiciona janelas dos programas de um modo (Mac: modos_mac.py, janelas_mac.py)
     "maos_pc",          # punho move janelas, palma ativa modo (Mac: maos_pc_mac.py, janelas_mac.py)
@@ -38,12 +38,18 @@ _WINDOWS_E_MAC = {
 
 
 def tem(recurso: str) -> bool:
-    if recurso in _WINDOWS_E_MAC:
-        return WINDOWS or MAC
+    if recurso in _NAS_JANELAS:
+        if not LINUX:
+            return True
+        from jarvis import janelas_linux
+        return janelas_linux.disponivel()
     return WINDOWS or recurso not in _SO_WINDOWS
 
 
 def aviso_indisponivel(recurso: str) -> str:
+    if LINUX and recurso in _NAS_JANELAS:
+        from jarvis import janelas_linux
+        return janelas_linux.motivo()
     return f"Isso ainda não funciona no {NOME}; por enquanto só no Windows."
 
 

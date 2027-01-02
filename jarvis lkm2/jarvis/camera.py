@@ -26,7 +26,15 @@ _IRIUN = [Path(os.environ.get(v, "")) / "Iriun Webcam" / "IriunWebcam.exe" for v
 
 def _backend(cv2) -> int:
     """Como o OpenCV abre a câmera neste sistema."""
-    return cv2.CAP_AVFOUNDATION if sys.platform == "darwin" else cv2.CAP_DSHOW
+    return cv2.CAP_AVFOUNDATION if sys.platform == "darwin" else cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_V4L2
+
+
+def _numero(posicao: int) -> int:
+    """O número da câmera para o OpenCV. Só no Linux ele não é a posição na lista."""
+    if sys.platform in ("darwin", "win32"):
+        return posicao
+    from jarvis import camera_linux
+    return camera_linux.numero(posicao)
 
 
 def _sem_permissao() -> str:
@@ -41,6 +49,9 @@ def _enumerar() -> list[str]:
     if sys.platform == "darwin":
         from jarvis import camera_mac
         return camera_mac.listar()
+    if sys.platform != "win32":
+        from jarvis import camera_linux
+        return camera_linux.listar()
     from ctypes import POINTER, c_ulong, c_void_p, cast, HRESULT
     import comtypes
     from comtypes import COMMETHOD, GUID, IUnknown
@@ -93,7 +104,7 @@ def _enumerar() -> list[str]:
 
 
 def listar() -> list[str]:
-    """Os nomes das câmeras, na ordem dos números do OpenCV. Roda numa thread própria: o COM é por thread."""
+    """Os nomes das câmeras, na ordem em que o sistema as numera. Roda numa thread própria: o COM é por thread."""
     saida: list[list[str]] = [[]]
 
     def rodar():
@@ -139,11 +150,11 @@ def escolher() -> tuple[int, str]:
     if alvo:
         for i, nome in enumerate(nomes):
             if alvo in nome.lower():
-                return i, nome
+                return _numero(i), nome
     for i, nome in enumerate(nomes):
         if not any(e in nome.lower() for e in _EVITAR):
-            return i, nome
-    return 0, nomes[0]
+            return _numero(i), nome
+    return _numero(0), nomes[0]
 
 
 def virtual(nome: str) -> bool:

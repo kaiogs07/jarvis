@@ -11,6 +11,10 @@ Esta é a versão gratuita, de código aberto. Ela funciona sozinha e não tem p
 |---|---|
 | Windows 10 ou 11 (64 bits) | baixe o `Jarvis-…-Instalar.exe` em Releases e abra |
 | Mac com chip da Apple, macOS 14 ou mais novo | baixe o `Jarvis-….dmg` em Releases e arraste o Jarvis para Aplicativos |
+| Ubuntu 22.04, 24.04 ou 26.04, em computador Intel ou AMD | baixe o `Jarvis-….deb` em Releases e, na pasta dele, rode `sudo apt install ./Jarvis-….deb` |
+
+No Linux, ver a tela, digitar e mexer nas janelas dependem da sessão X11 (Xorg). No Ubuntu 22.04 e no 24.04, escolha *Ubuntu on Xorg* na tela de senha. O
+Ubuntu 26.04 padrão só tem a Wayland, que não deixa um programa fazer isso; o resto funciona.
 
 Ele abre sem chave nenhuma, mas para conversar precisa de uma **chave do Gemini**, que é a inteligência por trás dele. Você cria a sua, de graça, em
 [aistudio.google.com/apikey](https://aistudio.google.com/apikey). O uso segue os limites e os preços do Google.

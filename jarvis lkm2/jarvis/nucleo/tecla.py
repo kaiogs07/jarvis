@@ -58,6 +58,9 @@ def _leitura_global(combinacao: tuple[str, ...]) -> tuple[Callable[[], bool], Ca
     if plataforma.MAC:
         from jarvis.nucleo import tecla_mac
         return tecla_mac.vigiar(combinacao)
+    if plataforma.LINUX:
+        from jarvis.nucleo import tecla_linux
+        return tecla_linux.vigiar(combinacao)
     return None
 
 

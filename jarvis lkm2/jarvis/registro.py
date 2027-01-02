@@ -14,7 +14,7 @@ import threading
 import time
 from pathlib import Path
 
-from jarvis.configuracao import DADOS
+from jarvis.configuracao import DADOS, INSTALADO
 
 ARQUIVO = DADOS / "jarvis.log"
 LIMITE = 5_000_000
@@ -96,11 +96,16 @@ def _console_em_utf8() -> None:
             pass
 
 
+def _pelo_menu_do_linux() -> bool:
+    """Aberto pelo menu ou com a sessão, o stdout existe, mas ninguém o lê."""
+    return INSTALADO and sys.platform.startswith("linux") and not (sys.stdout and sys.stdout.isatty())
+
+
 def ligar() -> bool:
     """Liga o registro só quando não há console. Devolve True se passou a gravar no arquivo."""
     # No Mac o Jarvis.app sobe com JARVIS_SEM_CONSOLE=1: o stdout existe, mas não vai a lugar nenhum.
     sem_console = (Path(sys.executable).name.lower() == "pythonw.exe"
-                   or os.environ.get("JARVIS_SEM_CONSOLE") == "1")
+                   or os.environ.get("JARVIS_SEM_CONSOLE") == "1" or _pelo_menu_do_linux())
     if not sem_console and sys.stdout is not None and sys.stderr is not None:
         _console_em_utf8()
         return False

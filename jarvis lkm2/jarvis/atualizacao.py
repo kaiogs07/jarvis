@@ -1,6 +1,6 @@
 """O botão Atualizar: traz só o que mudou, sem baixar o instalador de novo.
 
-Um arquivo por versão, igual para Windows e Mac: uma linha que o identifica, uma ficha assinada (a versão, o tamanho e a
+Um arquivo por versão, igual para Windows, Mac e Linux: uma linha que o identifica, uma ficha assinada (a versão, o tamanho e a
 marca de tudo o que se baixa) e, depois dela, o código. O da grátis fica na página de versões do projeto; o da completa,
 no site, para quem tem chave. A ficha só vale assinada por quem faz o Jarvis, e nada é aberto antes de conferir com ela.
 
@@ -39,6 +39,7 @@ PACOTE = "Atualizacao.jarvis"              # o mesmo nome em toda versão: é po
 _MARCA, _CONTEXTO = "JARVISATU1", b"jarvis-atualizacao-1\n"
 _FICHA_MAXIMA = 16 * 1024
 _PEDACO = 256 * 1024
+_TERMINA = {"windows": ".exe", "mac": ".dmg", "linux": ".deb"}
 _NAO_ABRIU = 3                             # o mesmo limite do iniciar.py
 _CONFIRMAR, _PRIMEIRA, _INTERVALO = 25, 90, 6 * 3600
 
@@ -140,7 +141,7 @@ def _abrir(o_que: str, versao: str = "", de: int = 0, ate: int | None = None, es
 
 def _instalador(versao: str, sistema: str) -> str:
     """O nome do instalador da grátis na página de versões. É o que o vender/montar.py dá."""
-    return f"Jarvis-{versao}-Instalar.exe" if sistema == "windows" else f"Jarvis-{versao}.dmg"
+    return f"Jarvis-{versao}{'-Instalar' if sistema == 'windows' else ''}{_TERMINA[sistema]}"
 
 
 def _explicar(erro: Exception) -> Falhou:
@@ -165,7 +166,8 @@ def procurar() -> Nova | None:
         raise Falhou("O arquivo de atualização não passou na conferência. Avise o suporte.") from None
     except (OSError, HTTPException):
         raise Falhou("Não consegui procurar atualizações. Confira a internet e tente de novo.") from None
-    return nova if numero(nova.versao) > numero(minha()[0]) else None
+    # Uma versão pode sair para um sistema antes de sair para outro: sem instalador para este, o código também não serve.
+    return nova if _sistema() in nova.instaladores and numero(nova.versao) > numero(minha()[0]) else None
 
 
 def _baixar(o_que: str, nova: Nova, destino: Path, tamanho: int, sha256: str, comeco: int = 0) -> None:
@@ -254,6 +256,9 @@ def _abrir_instalador(instalador: Path) -> None:
     if sys.platform == "win32":
         subprocess.Popen([str(instalador), "/ATUALIZAR"], creationflags=0x00000008 | 0x00000200, close_fds=True)
         return
+    if sys.platform != "darwin":
+        _instalar_deb(instalador)
+        return
     from jarvis.mac import app_instalado
     app, ponto = app_instalado(), BAIXADOS / "disco"
     novo = app.with_name(app.name + ".novo")
@@ -277,6 +282,23 @@ def _abrir_instalador(instalador: Path) -> None:
                      env={**os.environ, "PID": str(os.getpid()), "APP": str(app), "DMG": str(instalador)})
 
 
+_ABRIR_DE_NOVO = 'n=0; while kill -0 "$PID" 2>/dev/null && [ $n -lt 150 ]; do sleep 0.2; n=$((n+1)); done; exec /usr/bin/jarvis'
+
+
+def _instalar_deb(pacote: Path) -> None:
+    """Pelo apt, que traz junto o que faltar. Quem pede a senha de administrador é o próprio Linux."""
+    try:
+        feito = subprocess.run(["pkexec", "/usr/bin/apt-get", "install", "--yes", str(pacote)], capture_output=True, timeout=1800)
+    except (OSError, subprocess.SubprocessError):
+        feito = None
+    if feito is None or feito.returncode:
+        guardado = Path.home() / pacote.name               # fora da pasta de downloads do Jarvis, que é apagada sozinha
+        shutil.copy2(pacote, guardado)
+        raise Falhou(f"O Linux não deixou instalar a versão nova. Deixei o instalador em {guardado}: feche o Jarvis e abra-o.")
+    subprocess.Popen(["/bin/sh", "-c", _ABRIR_DE_NOVO], start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env={**os.environ, "PID": str(os.getpid())})
+
+
 # ---------------------------------------------------------------- o botão
 def _dizer(**novo) -> None:
     with _trava:
@@ -293,11 +315,19 @@ def _achou(nova: Nova | None) -> None:
 
 
 def _sistema() -> str:
-    return "windows" if sys.platform == "win32" else "mac"
+    return {"win32": "windows", "darwin": "mac"}.get(sys.platform, "linux")
 
 
 def _pede_instalador(nova: Nova) -> bool:
-    return not nova.base or nova.base != minha()[1] or nova.versao == _que_nao_abriu()
+    return not nova.base or nova.base != minha()[1] or nova.versao == _que_nao_abriu() or _mudou_o_linux(nova)
+
+
+def _mudou_o_linux(nova: Nova) -> bool:
+    """O Linux tem peças só dele no instalador. A marca delas é a terceira linha do `instalado` que veio no pacote."""
+    if _sistema() != "linux":
+        return False
+    linhas = [*(PROGRAMA / "instalado").read_text(encoding="utf-8").splitlines(), "", "", ""]
+    return nova.instaladores["linux"].get("base") != linhas[2].strip()
 
 
 def situacao() -> dict:
@@ -344,7 +374,7 @@ def _atualizar() -> None:
         _dizer(estado="baixando", andamento=0, detalhe=f"Baixando a versão {nova.versao}…")
         if inteiro:
             ficha = nova.instaladores[_sistema()]
-            arquivo = BAIXADOS / f"Jarvis-{nova.versao}{'.exe' if _sistema() == 'windows' else '.dmg'}"
+            arquivo = BAIXADOS / f"Jarvis-{nova.versao}{_TERMINA[_sistema()]}"
             _baixar(_sistema(), nova, arquivo, int(ficha["tamanho"]), ficha["sha256"])
         else:
             arquivo = BAIXADOS / f"{nova.versao}.zip"

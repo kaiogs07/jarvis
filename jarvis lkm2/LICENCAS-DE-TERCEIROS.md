@@ -13,6 +13,7 @@ Os textos gerais estão em `licencas/`. O de cada pacote do Python vai junto com
 | Qt 6 e PySide6 (as janelas e o navegador embutido) | LGPL 3 | pacotes PySide6 e shiboken6. São bibliotecas separadas, que você pode trocar por outra versão compatível na pasta delas |
 | Chromium e ffmpeg, dentro do Qt | BSD, LGPL 2.1 e outras | a lista completa está em [doc.qt.io](https://doc.qt.io/qt-6/licenses-used-in-qt.html) |
 | pynput | LGPL 3 | pacote do Python, também trocável |
+| python-xlib | LGPL 2.1 | pacote do Python, só no Linux, também trocável |
 | chardet | LGPL 2.1 ou mais nova | pacote do Python, também trocável |
 | certifi, tqdm | MPL 2.0 | pacotes do Python |
 | Modelo de voz do Google (speech_embedding) | Apache 2.0 | `jarvis/recursos/palavra/voz_base.onnx`, convertido do original para ONNX, sem mudar os pesos |
